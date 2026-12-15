@@ -11,6 +11,7 @@
 \usepackage{manyfoot}
 \usepackage{booktabs}
 \usepackage{array}
+\usepackage{stfloats}
 
 \raggedbottom
 
@@ -51,7 +52,7 @@ Open-source software supporting muographic modeling has matured substantially, a
 
 This paper introduces a verified computational framework for differentiable OED in transmission muography, implemented in the open-source Python package \texttt{DiffMuOED} using NumPy~\cite{harris2020numpy} and SciPy~\cite{virtanen2020scipy} (Table~\ref{tab:frameworks}). The algorithmic contributions of this work are threefold. First, we formulate a single-pass reverse-mode (adjoint) sensitivity engine coupling exact geometric chords, implicit-function bicubic terrain derivatives, $C^2$ calcium carbonate stopping-power splines~\cite{groom2001}, softplus-smoothed two-plane hodoscope acceptance~\cite{baccani2018mima}, and correlated Poisson likelihood statistics into one smooth objective, enabling multi-start OED at $\mathcal{O}(1)$ forward-equivalent gradient cost in station count $K$ rather than $10K$ central finite-difference solves. Second, we embed Vitells--Gross random-field global trial penalties~\cite{adler2007random,gross2010,vitells2011} and Schur-conditioned three-dimensional Gaussian random field (GRF) covariance with multi-view parallax and Tarantola joint microgravimetry~\cite{barnoud2019,barnoud2021,cosburn2019,nishiyama2014,rosas2017,tarantola2005} directly inside the survey-design objective, pairing exact Poisson profile-likelihood ceilings~\cite{cousins2008,cowan2011} with a binning-invariant two-dimensional spatial matched-filter generalized likelihood ratio test (GLRT). Third, we provide a numerically verified implementation with quantified quadrature convergence, analytic gradient accuracy, measured multi-station scaling and memory footprints, derivative-free optimizer ablations, and empirical timescale plausibility against three published field campaigns, alongside an illustrative environmental nuisance propagation study in Online Resource~1~\cite{elmahdy2011,hawker2022fabdem,sato2016,sibaruddin2026,smart2005,tramontini2024,zabidi2011}.
 
-\begin{table*}[t]
+\begin{table*}[!tp]
 \centering
 \caption{Architectural comparison between \texttt{DiffMuOED} and established open-source muography and optimal experimental design software frameworks.}
 \label{tab:frameworks}
@@ -89,7 +90,7 @@ A_{\mathrm{eff}}(\hat{\mathbf{d}}, &\beta_x, \beta_y, H) = A\,\varepsilon_{\math
 \end{equation}
 where $\cos\theta_{\mathrm{rel}} = \hat{\mathbf{d}}\cdot\hat{\mathbf{n}}$, $\tan\alpha'_j = (\hat{\mathbf{d}}\cdot\hat{\mathbf{u}}_j)/\cos\theta_{\mathrm{rel}}$, and $\varepsilon_{\mathrm{det}}$ is tracking efficiency (Figure~\ref{fig:architecture}).
 
-\begin{figure*}[t]
+\begin{figure*}[!tbp]
 \centering
 \includegraphics[width=\textwidth]{Fig1.pdf}
 \caption{Architecture of the differentiable survey-design framework and tilted hodoscope acceptance model. Panel (a) illustrates the closed-loop optimization flow coupling smooth ray--surface tracing, material stopping-power splines, tilted coincidence acceptance, and the spatially correlated discovery objective via single-pass adjoint gradients. Panel (b) defines the detector tilt angle $\beta$, local incidence angle $\alpha'$, and reduced active overlap region across two parallel tracking planes of width $L$ separated by height $H$.}
@@ -98,7 +99,7 @@ where $\cos\theta_{\mathrm{rel}} = \hat{\mathbf{d}}\cdot\hat{\mathbf{n}}$, $\tan
 
 Applying each physical refinement sequentially demonstrates why idealized single-pixel models severely underestimate realistic exposures (Table~\ref{tab:realism} and Figure~\ref{fig:realism_ladder}). Moving from an idealized constant-stopping-power point counter ($15.40$~days) through exact solid angles ($17.78$~days), Groom $\mathrm{CaCO}_3$ stopping power ($19.42$~days), exact Poisson profile likelihood ($22.27$~days), and a horizontal two-plane hodoscope ($H = 0.50$~m, $\varepsilon_{\mathrm{det}} = 0.90$, $15\%$ soft background) collapses active area at $30^\circ$ to $0.0824\text{ m}^2$ and increases single-pixel $5\sigma$ exposure nearly fivefold to $76.52$~days ($4.97\times$). Aiming the tracker normal toward the chamber ($\beta_y = 30.84^\circ$) recovers $A_{\mathrm{eff}} = 0.2217\text{ m}^2$ ($28.43$~days), and replacing single-pixel thresholding with the two-dimensional spatial matched-filter GLRT aggregates all $54$ void-intersecting pixels to reach $1.33$~days statistical-only exposure. Repositioning the tilted hodoscope outside the pyramid footprint at $(0, -125, 3)$~m increases central opacity to $40{,}312\text{ g\,cm}^{-2}$, raising statistical $5\sigma$ exposure to $73.27$~days for a single $2^\circ$ pixel or $13.07$~days under the matched filter.
 
-\begin{table*}[t]
+\begin{table*}[!tp]
 \centering
 \caption{Cumulative progression of statistical $5\sigma$ exposure time for the canonical $230$~m limestone pyramid benchmark observed at $(0^\circ, 30^\circ)$ with a $0.25\text{ m}^2$ tracker.}
 \label{tab:realism}
@@ -119,7 +120,7 @@ Tilted 2D matched GLRT & $0.2217$ & $1.33$ & $0.09\times$ & All $54$ void pixels
 \end{tabular}
 \end{table*}
 
-\begin{figure*}[t]
+\begin{figure*}[!tbp]
 \centering
 \includegraphics[width=0.78\textwidth]{Fig2.pdf}
 \caption{Cumulative progression of the baseline $5\sigma$ statistical exposure estimate for the $230$~m limestone pyramid benchmark. Replacing an idealized point-detector constant-stopping-power model ($15.40$~days) sequentially with exact tangent-plane solid angle, Groom calcium carbonate stopping power, exact Poisson profile likelihood, and a horizontal two-plane hodoscope with $15\%$ soft background lengthens single-pixel exposure nearly fivefold to $76.52$~days. Aiming the hodoscope toward the chamber and replacing single-pixel counting with the 2D spatial matched-filter GLRT restores statistical feasibility to $1.33$~days prior to accounting for spatially correlated rock systematics.}
@@ -133,7 +134,7 @@ Constant continuous slowing-down approximation (CSDA) coefficients ($a = 2.0\tim
 
 To bound the depth regime where deterministic CSDA splines remain valid without full stochastic Monte Carlo inside the inner optimization loop, we perform per-depth importance-sampled stochastic transport across $40$ to $1{,}200$~m of $\mathrm{CaCO}_3$ ($\rho = 2.50\text{ g\,cm}^{-3}$), integrating a paired midpoint CSDA trajectory on identical initial energies while sampling discrete bremsstrahlung and photonuclear losses from a $1/\nu$ spectrum. Table~\ref{tab:transport_depth} and Figure~\ref{fig:transport_mcs}a confirm that radiative straggling stays within $0.5\%$ of deterministic CSDA below $200$~m ($50{,}000\text{ g\,cm}^{-2}$), whereas Groom $\mathrm{CaCO}_3$ stopping power depresses flux by $-8.48\%$ to $-25.52\%$ over the same depths. Straggling exceeds $1\%$ only beyond $300$ to $400$~m and reaches $+15.92\%$ at $1{,}200$~m, demarcating where precomputed stochastic PUMAS or MUTE transfer splines should replace deterministic CSDA~\cite{niess2022pumas,woodley2024mute}. Meanwhile, integrating the Highland--Lynch--Dahl scattering variance~\cite{highland1975,lynch1991,navas2024pdg} backwards across $125.5$~m of $\mathrm{CaCO}_3$ ($X_0 = 23.9\text{ g\,cm}^{-2}$) yields planar root-mean-square deflections $\theta_0$ from $6.07^\circ$ at $E_{\mathrm{exit}} = 0.5$~GeV to $1.85^\circ$ at $5.0$~GeV (Figure~\ref{fig:transport_mcs}b), confirming that exiting low-momentum muons correlate neighboring angular pixels across several degrees.
 
-\begin{table*}[t]
+\begin{table*}[!tp]
 \centering
 \caption{Comparison of constant CSDA, Groom $\mathrm{CaCO}_3$ stopping power, and Monte Carlo radiative straggling across $40$ to $1{,}200$~m of limestone ($\rho = 2.50\text{ g\,cm}^{-3}$).}
 \label{tab:transport_depth}
@@ -158,7 +159,7 @@ $1{,}200.0$ & $300{,}000$ & $1{,}160.06$ & $1{,}435.45$ & $-42.34$ & $+15.92$ \\
 \end{tabular}
 \end{table*}
 
-\begin{figure*}[t]
+\begin{figure*}[!tbp]
 \centering
 \includegraphics[width=\textwidth]{Fig3.pdf}
 \caption{Physical hierarchy of underground muon transport approximations in calcium carbonate ($\rho = 2.50\text{ g\,cm}^{-3}$). Panel (a) shows that replacing constant energy-loss coefficients with Groom $\mathrm{CaCO}_3$ stopping power depresses predicted vertical flux by $8.5\%$ to $42.3\%$, whereas Monte Carlo radiative straggling remains within $0.5\%$ of deterministic CSDA below $200$~m and exceeds a few percent only beyond $300$ to $400$~m. Panel (b) evaluates integrated Highland multiple Coulomb scattering across $125.5$~m of limestone, confirming that exiting muons below $5$~GeV deflect by more than the nominal $2^\circ$ pixel width.}
@@ -191,7 +192,7 @@ Z_{\max} \equiv \lim_{T\to\infty} Z_{A,\mathrm{sys}}(T) = \sqrt{\frac{2}{\vareps
 \end{equation}
 For the baseline $(0^\circ, 30^\circ)$ ray, an uncalibrated $4.0\%$ density error ($\varepsilon_b = 9.12\%$) caps significance permanently at $Z_{\max} = 4.53\sigma$, rendering a $5\sigma$ single-pixel discovery impossible at any exposure (Figure~\ref{fig:systematics_glrt}a). Uncalibrated $2.0\%$ and $1.0\%$ density uncertainties restore ceilings of $9.05\sigma$ and $18.10\sigma$ while lengthening single-pixel $5\sigma$ exposure from $22.27$ to $32.14$ and $24.13$~days, respectively.
 
-\begin{figure*}[t]
+\begin{figure*}[!tbp]
 \centering
 \includegraphics[width=\textwidth]{Fig4.pdf}
 \caption{Statistical discovery limits and spatial likelihood invariance for the tilted realistic hodoscope. Panel (a) shows single-pixel Asimov profile-likelihood significance curves versus exposure time under rock-density uncertainties $\delta_\rho \in \{0, 1, 2, 4\}\%$. At $\delta_\rho = 4\%$ the significance saturates at $Z_{\max} = 4.53\sigma$, leaving a $5\sigma$ detection mathematically unreachable. Panel (b) demonstrates that single-pixel $5\sigma$ exposure drops artificially by two orders of magnitude with coarser binning, whereas the 2D matched-filter GLRT holds steady at $1.28$ to $1.33$~days across all bin sizes from $0.5^\circ$ to $5.0^\circ$.}
@@ -208,7 +209,7 @@ Z_{\mathrm{GLRT}}(\boldsymbol{\psi}) = \sqrt{2 \sum_{i=1}^{N_{\mathrm{pix}}} \le
 \end{equation}
 Across bin widths from $0.5^\circ$ to $5.0^\circ$, single-pixel $5\sigma$ exposure drops artificially from $435.52$ to $4.55$~days, whereas Equation~\eqref{eq:glrt} stays virtually invariant between $1.28$ and $1.33$~days (Table~\ref{tab:glrt} and Figure~\ref{fig:systematics_glrt}b).
 
-\begin{table*}[t]
+\begin{table*}[!tp]
 \centering
 \caption{Resolution invariance of the 2D spatial matched-filter GLRT compared with single-pixel peak thresholding for the tilted realistic hodoscope.}
 \label{tab:glrt}
@@ -256,7 +257,7 @@ Evaluating Equation~\eqref{eq:schur} for a $4.0\%$ pointwise density fluctuation
 
 This resonance is a property of the interplay between the assumed Gaussian covariance kernel, the cavity geometry, and the placement of off-chamber calibration rays. Its quantitative location and amplitude depend on those modeling choices, and we report it here as a characterized computational phenomenon of the Schur-conditioned inference pipeline rather than a site-independent geological law. Sensitivity tests varying off-chamber calibration ray count per station from $N_{\mathrm{cal}} = 8$ to $32$ at $L_{\mathrm{corr}} = 8$~m shift the single-view peak by less than $1\%$ in relative terms ($1.249\%$ to $1.240\%$) and the dual-view floor from $0.921\%$ to $0.889\%$ (Online Resource~1, Table~S1).
 
-\begin{figure*}[t]
+\begin{figure*}[!tbp]
 \centering
 \includegraphics[width=\textwidth]{Fig5.pdf}
 \caption{Spatially correlated geological noise and 2D random-field trials correction. Panel (a) displays residual fractional rock-density uncertainty across correlation lengths $L_{\mathrm{corr}}$ for a $4\%$ pointwise Gaussian random field ($\sigma_\rho = 0.10\text{ g\,cm}^{-3}$). Off-chamber Schur calibration suppresses broad density errors ($L_{\mathrm{corr}} \ge 100$~m) below $0.19\%$, leaving a resonant systematic peak of $1.25\%$ near the cavity radius ($L_{\mathrm{corr}} = 8$~m) that dual-view orthogonal parallax lowers by a factor of $1.38$ to $0.91\%$. Panel (b) validates the calibrated 2D Vitells--Gross Euler-characteristic global $p$-value extrapolation against $20{,}000$ correlated null fields, establishing a $Z_{\mathrm{local}} = 6.239 \pm 0.005\sigma$ requirement for global $5\sigma$ discovery.}
@@ -292,7 +293,7 @@ For $K$ detector stations ($N_\Theta = 5K$ design variables), \texttt{DiffMuOED}
 
 Table~\ref{tab:cost_scaling} reports exact measured CPU wall-clock timings, peak gradient-pass memory allocations, and single-gradient speedups over central finite differences across the three OED benchmark problems on a single workstation core (Python~3.14, NumPy/SciPy). Peak memory in Table~\ref{tab:cost_scaling} is measured with Python's \texttt{tracemalloc} over the optimization pass only, excluding the Python interpreter and imported-library footprint (total process peak resident set size measured via \texttt{getrusage} is $136.8$~MB). On the $5$-parameter single-station pyramid ($N_{\mathrm{pix}} = 441$, $N_{\mathrm{void}} = 5$), each adjoint gradient takes $9.3$~ms versus $93.7$~ms for central finite differences ($10.1\times$ faster), completing $32$ L-BFGS-B iterations in $2.06$~s using $0.3$~MB traced gradient allocation. Scaling to $K = 2$ stations ($N_\Theta = 10$) increases the adjoint-over-FD speedup to $25.4\times$ on the pyramid ($14.1$~ms vs.\ $356.8$~ms, $4.24$~s total, $0.4$~MB traced) and $22.4\times$ on the smooth $C^2$ bicubic karst massif ($N_{\mathrm{pix}} = 625$, $N_{\mathrm{void}} = 3$, $125.9$~ms vs.\ $2{,}818.1$~ms, $16.00$~s total, $7.6$~MB traced). Direct single-gradient timing sweeps on the pyramid across $K = 1$ to $5$ stations ($N_\Theta = 5$ to $25$, Table~\ref{tab:k_scaling}) confirm linear speedup growth from $10.3\times$ ($K = 1$) to $21.4\times$ ($K = 2$), $30.1\times$ ($K = 3$), $45.7\times$ ($K = 4$), and $50.6\times$ ($K = 5$).
 
-\begin{table*}[t]
+\begin{table*}[!tp]
 \centering
 \caption{Measured computational cost, traced gradient-pass memory (\texttt{tracemalloc}, excluding the $136.8$~MB total process RSS), and single-pass adjoint gradient speedup over central finite differences across the three differentiable OED benchmark problems.}
 \label{tab:cost_scaling}
@@ -319,7 +320,7 @@ Confidence in differentiable experimental design requires verifying both discret
 
 Second, for the three-dimensional GRF chord double quadrature at the $L_{\mathrm{corr}} = 8$~m resonance peak, relative elementwise error in $\mathbf{C}_X$ (measured against a $96$-node reference) drops from $1.23 \times 10^{-2}$ at $N_q = 12$ to $7.51 \times 10^{-8}$ at $N_q = 24$ and $6.84 \times 10^{-15}$ at $N_q = 48$. Both single-view ($1.2484\%$) and dual-view ($0.9067\%$) Schur residual density uncertainties stabilize to four decimal places by $N_q = 24$, proving that neither the position nor the amplitude of the cavity-scale resonance is a discretization artifact. In addition, an automated \texttt{pytest} verification suite confirms that exact tangent-plane Jacobians agree with two-dimensional spherical cell integration within $5 \times 10^{-4}$, analytic pyramid chords match $0.05$~m ray marching within $10^{-3}$, Groom $\mathrm{CaCO}_3$ stopping powers and ranges match Groom, Mokhov, and Striganov~\cite{groom2001} within $0.32\%$, GRF Schur matrices remain symmetric positive definite across $L_{\mathrm{corr}} \in [2, 200]$~m, and adjoint OED gradients $\nabla_{\boldsymbol{\Theta}} J$ agree with central finite differences to relative error below $10^{-5}$ on both analytic pyramid and $C^2$ bicubic karst terrains.
 
-\begin{table*}[t]
+\begin{table*}[!tp]
 \centering
 \caption{Discretization convergence of log-space Gauss--Legendre flux quadrature on the $(0^\circ, 30^\circ)$ void ray and chord double quadrature of the 3D GRF covariance matrix $\mathbf{C}_X$ at the $L_{\mathrm{corr}} = 8$~m resonance peak.}
 \label{tab:convergence}
@@ -346,7 +347,7 @@ $384$ & $1.20 \times 10^{-13}$ & -- & -- & -- & -- \\
 
 To verify physical plausibility against real subsurface deployments rather than synthetic benchmarks alone, we supply published detector areas, plane separations, rock densities, and approximate overburden geometries for three landmark campaigns into \texttt{DiffMuOED} (Table~\ref{tab:field_bench}). For Temperino Mine~\cite{borselli2022}, modeling the $0.16\text{ m}^2$ active MIMA scintillator stack ($H = 0.34$~m, $25^\circ$ tilt) beneath $16$ to $42$~m of sloping marble/skarn overburden ($\rho = 2.70\text{ g\,cm}^{-3}$) yields $40{,}598$~events per day and predicts $49.3$~days to reach the $2\times 10^6$-event scale reported over roughly $60$~days ($-17.9\%$). For Mt.\ Echia~\cite{saracino2017}, modeling the $1.0\text{ m}^2$ MU-RAY tracker ($H = 0.50$~m) beneath $18$ to $45$~m of sloping volcanic tuff ($\rho = 1.71\text{ g\,cm}^{-3}$) yields $604{,}410$~events per day and reproduces the $14\times 10^6$-event pilot duration in $23.2$~days versus $26.0$~days ($-10.9\%$). For the ScanPyramids North Face Corridor~\cite{procureur2023}, modeling the three-plate nuclear emulsion stack ($0.19\text{ m}^2$ total area) viewing the $2.2$~m corridor chord through $28$~m of limestone masonry ($\rho = 2.20\text{ g\,cm}^{-3}$) at $50^\circ$ zenith with $0.8\%$ residual calibration error predicts $65.7$~days for $5\sigma$ per-pixel shape resolution against the $67.0$-day discovery exposure ($-2.0\%$).
 
-\begin{table*}[t]
+\begin{table*}[!tp]
 \centering
 \caption{Empirical field-campaign timescale comparison testing \texttt{DiffMuOED} forward physics plausibility against three published deployments.}
 \label{tab:field_bench}
@@ -373,7 +374,7 @@ Across all three benchmarks, predicted exposure times lie systematically below p
 
 We test \texttt{DiffMuOED} across three constrained OED problems under $L_{\mathrm{corr}} = 10$~m GRF heterogeneity ($\sigma_\rho = 0.04\rho$) and the global $5\sigma$ threshold $Z_{\mathrm{local}} = 6.24\sigma$ (Table~\ref{tab:oed} and Figure~\ref{fig:oed_optimization}). On the canonical $230$~m pyramid with a five-point unknown cavity prior spanning $x, y \in [-12, 12]$~m and $z \in [62, 78]$~m, a naive horizontal single-station deployment at $(0, -55, 3)$~m ($H = 0.60$~m) requires $3{,}218.28$~days because horizontal coincidence acceptance collapses near $40^\circ$ zenith. Single-start L-BFGS-B converges in $32$ iterations ($2.06$~s) to $(-3.29, -40.03)$~m tilted by $(4.1^\circ, 31.7^\circ)$ at $H = 0.30$~m, cutting expected global exposure by more than three orders of magnitude to $2.74$~days, while $3$-start L-BFGS-B locates a deeper $1.85$-day optimum in $1.71$~s. For a dual-station pyramid survey initialized at orthogonal naive horizontal positions $(15, -55, 3)$~m and $(-55, 15, 3)$~m ($68.61$~days), L-BFGS-B converges in $44$ iterations ($4.24$~s) to $(1.86, -25.00)$~m and $(-25.00, 10.59)$~m aimed directly toward $\mathcal{V}$, reducing global discovery time by $86.8\times$ to $0.79$~days.
 
-\begin{table*}[t]
+\begin{table*}[!tp]
 \centering
 \caption{Differentiable optimal experimental design summary over unknown cavity priors for single-station pyramid, dual-station pyramid, and dual-station exterior tropical tower karst.}
 \label{tab:oed}
@@ -390,7 +391,7 @@ Karst 2-st.\ (1-start) & $>10^8$ & $34.44$ & $35$ & $>10^6\times$ & $(-29.3, -72
 \end{tabular}
 \end{table*}
 
-\begin{figure*}[t]
+\begin{figure*}[!tbp]
 \centering
 \includegraphics[width=\textwidth]{Fig6.pdf}
 \caption{End-to-end differentiable optimal experimental design across unknown cavity priors. Panel (a) maps the horizontal plan view of the dual-station pyramid deployment, illustrating how exact adjoint optimization shifts stations inward to the accessibility boundary, tightens inter-plane separation to $0.30$~m, and tilts detector normals toward the prior cavity search cloud $\mathcal{V}$. Panel (b) tracks L-BFGS-B convergence of expected global $5\sigma$ discovery time for single-station pyramid ($2.74$~days), dual-station pyramid ($0.79$~days), and dual-station exterior tropical karst ($34.4$~days, following initial barrier iterations above $10^4$~days).}
@@ -408,7 +409,7 @@ Second, comparing final objective values reveals genuine non-convex multimodalit
 
 Crucially, the advantage of adjoint differentiation is governed by problem dimension. Simplex-based Nelder--Mead evaluation counts grow quadratically as $\mathcal{O}(N_\Theta^2)$ in design dimension $N_\Theta = 5K$, whereas quasi-Newton L-BFGS-B with single-pass adjoint gradients maintains $\mathcal{O}(1)$ forward-pass equivalents per gradient evaluation independent of $K$. Table~\ref{tab:k_scaling} pairs our directly measured single-gradient timings across $K = 1$ to $5$ stations ($10.3\times$ to $50.6\times$ speedup over central finite differences) with clearly labeled projected evaluation budgets extrapolated from the measured $K = 1$ and $K = 2$ pyramid baselines. By $K \ge 4$ stations ($N_\Theta \ge 20$), derivative-free simplex search requires roughly an order of magnitude more function evaluations than $3$-start adjoint L-BFGS-B. The ablation therefore establishes the adjoint's advantage as a function of survey dimension rather than universal single-start superiority at $K = 2$.
 
-\begin{table*}[t]
+\begin{table*}[!tp]
 \centering
 \caption{Differentiability ablation comparing single-start and $3$-start L-BFGS-B against bounded derivative-free Nelder--Mead and Powell optimizers across identical initial guesses and bounds.}
 \label{tab:ablation}
@@ -435,7 +436,7 @@ Karst 2-st.\ ($<40.0$~d) & Powell & $12.70$ & $300$ & $40.93$ & $48$ \\
 \end{tabular}
 \end{table*}
 
-\begin{table*}[t]
+\begin{table*}[!tp]
 \centering
 \caption{Measured single-gradient scaling across $K = 1$ to $5$ stations ($N_\Theta = 5K$, canonical pyramid) paired with extrapolated multi-station evaluation budgets for $3$-start adjoint L-BFGS-B versus $\mathcal{O}(N_\Theta^2)$ Nelder--Mead search.}
 \label{tab:k_scaling}
