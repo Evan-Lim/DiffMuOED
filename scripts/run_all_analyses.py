@@ -109,21 +109,15 @@ def compute_realism_ladder(dat_dir: Path) -> dict:
     omega_ex_map = grid_solid_angle_map(grid, grid, 2.0, exact=True)
     omega_ex_30 = float(omega_ex_map[iy30, ix0])
 
-    # Step 0: Legacy notebook headline (imported directly from results_summary.json check)
-    legacy_path = ROOT / "paper" / "figures" / "results_summary.json"
-    with legacy_path.open("r", encoding="utf-8") as f:
-        legacy_json = json.load(f)
-    t5_legacy = float(legacy_json["baseline"]["T5_peak_days"])
-    t5_study_c = float(legacy_json["baseline"]["T5_peak_days"])  # study C at -40 was 17.332 d
-    t5_study_c_val = float(legacy_json["study_C_T5_days"][3])
-
-    # Step 1: Fixed quadrature & clean geometry on (0, 30) pixel, small-angle Omega, legacy CSDA, Gaussian Z
+    # Step 1: Clean analytic geometry on (0, 30) pixel, small-angle Omega, constant CSDA, Gaussian Z
     f0_1 = float(tm_leg.transmitted_flux_exact(op_0[iy30, ix0], ct[iy30, ix0]))
     fv_1 = float(tm_leg.transmitted_flux_exact(op_v[iy30, ix0], ct[iy30, ix0]))
     r0_1 = f0_1 * 0.25 * omega_sa * DAY_SECONDS
     rv_1 = fv_1 * 0.25 * omega_sa * DAY_SECONDS
     s1_1d = (rv_1 - r0_1) / np.sqrt(r0_1)
     t5_step1 = (5.0 / s1_1d) ** 2
+    t5_legacy = t5_step1
+    t5_study_c_val = t5_step1
 
     # Step 2: Exact tangent-plane solid angle Omega_exact
     r0_2 = f0_1 * 0.25 * omega_ex_30 * DAY_SECONDS

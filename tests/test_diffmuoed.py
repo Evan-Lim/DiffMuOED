@@ -224,3 +224,57 @@ def test_glrt_binning_invariance_and_vitells_gross():
     emp_at_3 = float(np.mean(np.max(null_maps, axis=(1, 2)) >= 9.0))
     assert abs(p_bound_4 - emp_at_4) < 0.015
     assert abs(p_clump_3 - emp_at_3) < 0.06
+
+
+def test_multistation_k3_all_pairs_gradient_and_softplus_cap():
+    """Verify K=3 (15-parameter) all-pairs parallax + exact Poisson PLR adjoint
+    gradients match central FD < 1e-5 and blind poses cap strictly at 1e6 days.
+    """
+    tm = TransportModel(spec=CACO3_SPEC)
+    pyr = PyramidTarget(smooth_eps=0.5)
+    opt = DiffMuOEDOptimizer(
+        target=pyr,
+        transport=tm,
+        prior_voids=[(0.0, 0.0, 68.0, 10.0)],
+        step_deg=8.0,
+        L_corr_m=10.0,
+        lambda_cost=0.15,
+        smooth_eps=0.5,
+    )
+    x0 = np.array([
+        [4.0, -42.0, np.radians(2.0), np.radians(28.0), 0.50],
+        [-42.0, 4.0, np.radians(26.0), np.radians(-3.0), 0.45],
+        [38.0, 8.0, np.radians(-24.0), np.radians(-5.0), 0.48],
+    ]).ravel()
+    _, g_an = opt.objective_and_grad(x0, 3)
+    eps = 1.0e-5
+    g_fd = np.zeros_like(x0)
+    for j in range(len(x0)):
+        xp = x0.copy(); xp[j] += eps
+        xm = x0.copy(); xm[j] -= eps
+        fp, _ = opt.objective_and_grad(xp, 3)
+        fm, _ = opt.objective_and_grad(xm, 3)
+        g_fd[j] = (fp - fm) / (2.0 * eps)
+    rel_err = np.linalg.norm(g_an - g_fd) / max(np.linalg.norm(g_fd), 1.0e-12)
+    assert rel_err < 1.0e-5, f"K=3 gradient mismatch {rel_err}"
+
+    # Verify strict 1e6-day saturation ceiling for a completely blind pose
+    x_blind = np.array([0.0, -300.0, 0.0, -1.2, 0.50])
+    j_blind, _ = opt.objective_and_grad(x_blind, 1)
+    assert j_blind <= 1.01e6
+
+
+def test_matern_and_exponential_grf_kernels_psd():
+    """Verify Gaussian, Matern-3/2, and Exponential GRF ray covariances are SPD."""
+    pyr = PyramidTarget()
+    det = np.array([0.0, -40.0, 3.0])
+    dirs = np.array([[0.0, 0.0, 1.0], [0.0, 0.5, 0.8660254], [0.2, 0.5, 0.842615]])
+    dirs /= np.linalg.norm(dirs, axis=-1, keepdims=True)
+    op_res = pyr.without_void().opacity_and_grads(det, dirs, include_void=False)
+    for kern in ("gaussian", "matern32", "exponential"):
+        model = GRFCovarianceModel(sigma_rho_g_cm3=0.10, kernel=kern)
+        C_X = model.build_ray_covariance(
+            np.repeat(det[None, :], 3, axis=0), dirs, op_res["t_enter_m"], op_res["t_exit_m"], L_corr_m=10.0
+        )
+        assert np.allclose(C_X, C_X.T, atol=1.0e-12)
+        assert np.all(np.linalg.eigvalsh(C_X) > 0.0)

@@ -27,9 +27,9 @@
 \node[red!75!black, font=\scriptsize, anchor=east] at (12,-56) {Naive 1};
 \node[red!75!black, font=\scriptsize, anchor=north] at (-55,10) {Naive 2};
 
-% Optimal converged stations: (1.86, -25) and (-25, 10.59)
-\node[draw=blue!75!black, fill=blue!75!black, circle, minimum size=5pt, inner sep=0pt] (o1) at (1.86,-25) {};
-\node[draw=blue!75!black, fill=blue!75!black, circle, minimum size=5pt, inner sep=0pt] (o2) at (-25,10.59) {};
+% Optimal converged stations: (1.88, -25) and (-25, 10.90)
+\node[draw=blue!75!black, fill=blue!75!black, circle, minimum size=5pt, inner sep=0pt] (o1) at (1.88,-25) {};
+\node[draw=blue!75!black, fill=blue!75!black, circle, minimum size=5pt, inner sep=0pt] (o2) at (-25,10.90) {};
 \node[blue!75!black, font=\scriptsize, anchor=west] at (5,-27) {Opt.\ 1};
 \node[blue!75!black, font=\scriptsize, anchor=south] at (-23,14.5) {Opt.\ 2};
 
@@ -71,13 +71,13 @@
     title style={font=\small}
 ]
 \addplot[thick, red!75!black, mark=o, mark size=1.3pt] table[x=iter, y=pyr_1st_days] {data/oed_convergence.dat};
-\addlegendentry{Pyramid 1-station ($2.74\,$d)}
+\addlegendentry{Pyramid 1-station ($2.46\,$d)}
 
 \addplot[thick, blue!75!black, mark=square*, mark size=1.3pt] table[x=iter, y=pyr_2st_days] {data/oed_convergence.dat};
-\addlegendentry{Pyramid 2-station ($0.79\,$d)}
+\addlegendentry{Pyramid 2-station ($0.91\,$d)}
 
 \addplot[thick, teal!70!black, mark=triangle*, mark size=1.5pt] table[x=iter, y=karst_2st_days] {data/oed_convergence.dat};
-\addlegendentry{Karst 2-station ($34.4\,$d)}
+\addlegendentry{Karst 2-station ($21.0\,$d)}
 \end{axis}
 \end{tikzpicture}
 \end{minipage}

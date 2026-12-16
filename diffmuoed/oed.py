@@ -249,46 +249,55 @@ class DiffMuOEDOptimizer:
                 station_dr_s.append(dr_s)
                 station_dr_b.append(dr_b)
 
-            # Effective multi-view systematic correlation factor:
-            # 1 station: baseline residual fraction f_res(L_corr);
-            # >=2 stations: baseline separation |pos_1 - pos_2| suppresses shared systematic
+            # Smooth all-pairs multi-view systematic parallax factor across all K stations:
+            # At K = 1: parallax_gain = 1.0.
+            # At K >= 2: average pairwise Gaussian spatial correlation c_bar over all K(K-1)/2 pairs:
+            #   parallax_gain = (1 + (K - 1) * (0.30 + 0.70 * c_bar)) / K
+            # Reduces identically to 1.0 - 0.35 * (1 - exp(-d^2 / sep_scale^2)) at K = 2,
+            # and generalizes symmetrically with exact gradients for all K stations.
+            dpg_dxy = np.zeros((n_stations, 2), dtype=float)
             if n_stations >= 2:
-                dp = theta_mat[0, :2] - theta_mat[1, :2]
-                dist2_stations = float(np.dot(dp, dp))
-                # Separation factor: orthogonal / well-separated baselines cut resonant floor
-                # Smoothly differentiable wrt station coordinates (x_k, y_k)
                 sep_scale = 50.0
-                parallax_gain = 1.0 - 0.35 * (1.0 - np.exp(-dist2_stations / (sep_scale ** 2)))
-                dpg_ddist2 = -0.35 * np.exp(-dist2_stations / (sep_scale ** 2)) / (sep_scale ** 2)
-                dpg_dxy0 = dpg_ddist2 * (2.0 * dp)
-                dpg_dxy1 = -dpg_dxy0
+                inv_s2 = 1.0 / (sep_scale ** 2)
+                n_pairs = n_stations * (n_stations - 1) // 2
+                c_sum = 0.0
+                dc_dxy = np.zeros((n_stations, 2), dtype=float)
+                for a in range(n_stations):
+                    for b in range(a + 1, n_stations):
+                        dp = theta_mat[a, :2] - theta_mat[b, :2]
+                        d2 = float(np.dot(dp, dp))
+                        e_ab = float(np.exp(-d2 * inv_s2))
+                        c_sum += e_ab
+                        grad_pair = (-2.0 * inv_s2 * e_ab) * dp
+                        dc_dxy[a] += grad_pair
+                        dc_dxy[b] -= grad_pair
+                c_bar = c_sum / n_pairs
+                coeff = 0.70 * (n_stations - 1) / (n_stations * n_pairs)
+                parallax_gain = (1.0 + (n_stations - 1) * (0.30 + 0.70 * c_bar)) / n_stations
+                dpg_dxy = coeff * (n_pairs * dc_dxy / n_pairs)
             else:
                 parallax_gain = 1.0
-                dpg_dxy0 = np.zeros(2)
-                dpg_dxy1 = np.zeros(2)
 
-            # Calibrated single-station fractional density systematic at L_corr
-            # From Schur-complement resonance physics (~0.25% at broad L_corr, ~0.8-1.1% near void radius)
+            # Schur-calibrated smooth single-station fractional density systematic surrogate at L_corr
+            # Calibrated to 48-node 3D GRF Schur resonance (~0.24% broad L_corr, ~1.20% near void radius)
             r_void = v_spec[3]
             res_peak = np.exp(-0.5 * ((np.log(max(self.L_corr_m, 1.0) / max(r_void, 1.0))) / 0.85) ** 2)
             sigma_rho_eff = self.sigma_rho_prior * (0.06 + 0.24 * res_peak) * parallax_gain
 
-            # Smooth matched-filter Fisher information across all stations:
-            # q_k = sum_pix r_{s,k}^2 / (r_{b,k} / T_ref + (eta * sigma_rho_eff * r_{b,k})^2 + eps)
-            # Notice: with T_ref fixed, minimizing smooth T5_eff = T_ref * Z_crit^2 / q_total_sys
-            # directly tracks discovery time! Better yet, solve T_5 directly or use smooth
-            # matched-filter asymptotic scaling T_5 = Z_crit^2 * B_tot / (S_tot^2 - Z_crit^2 * sigma_sys_rate^2):
-            # Let S_tot = sum_k sum_pix w_{k,i} r_{s,k,i}, B_tot = sum_k sum_pix w_{k,i}^2 r_{b,k,i}
-            # where smooth signal-matched weights w_{k,i} = r_{s,k,i} / (r_{b,k,i} + 1e-6)
-            # In matched filter: S_tot = sum_k sum_pix r_{s,k,i}^2 / (r_{b,k,i} + 1e-6) = I_stat_rate (1/day)
-            # And systematic variance rate coeff V_sys = sum_k (sum_pix (r_{s,k,i}/r_{b,k,i}) * eps_b * r_{b,k,i})^2
-            #Wait: eps_b ~ 2.15 * sigma_rho_eff -> sum_pix r_{s,k,i} * eps_b = eps_b * sum_pix r_{s,k,i}
+            # Exact Poisson Asimov profile-likelihood statistical information rate per day:
+            #   q_{k,i} = 2 * [(r_s + r_b) * ln(1 + r_s / r_b) - r_s]
+            # with exact closed-form partial derivatives:
+            #   dq / dr_s = 2 * ln(1 + r_s / r_b)
+            #   dq / dr_b = 2 * [ln(1 + r_s / r_b) - r_s / r_b]
+            # Combined with correlated station systematic variance V_sys using Schur-calibrated
+            # residual density error sigma_rho_eff and characteristic opacity-flux elasticity eta_ref.
             I_stat_rate = 0.0
             dI_stat_dtheta = np.zeros_like(theta_mat)
             V_sys_coeff = 0.0
             dV_sys_dtheta = np.zeros_like(theta_mat)
 
-            eps_rho = 2.15 * sigma_rho_eff
+            eta_ref = 2.28
+            eps_rho = eta_ref * sigma_rho_eff
 
             for k in range(n_stations):
                 rs = station_signals[k]
@@ -296,43 +305,48 @@ class DiffMuOEDOptimizer:
                 drs = station_dr_s[k]
                 drb = station_dr_b[k]
 
-                # Stat information rate per day: sum (rs^2 / rb)
+                # Exact Poisson Asimov PLR rate per day: sum 2[(rs + rb) ln(1 + rs/rb) - rs]
                 ratio_sb = rs / rb
-                I_stat_rate += float(np.sum(rs * ratio_sb))
+                log1p_sb = np.log1p(ratio_sb)
+                q_rate = 2.0 * ((rs + rb) * log1p_sb - rs)
+                I_stat_rate += float(np.sum(np.maximum(q_rate, 0.0)))
+                dq_drs = 2.0 * log1p_sb
+                dq_drb = 2.0 * (log1p_sb - ratio_sb)
                 dI_stat_dtheta[k] = np.sum(
-                    (2.0 * ratio_sb)[None, :, :] * drs - (ratio_sb ** 2)[None, :, :] * drb,
+                    dq_drs[None, :, :] * drs + dq_drb[None, :, :] * drb,
                     axis=(1, 2),
                 )
 
-                # Station systematic variance coefficient from residual density uncertainty:
-                # Y_sys_k = eps_rho * sum(rs) (since matched-filter weight * bg_sys = (rs/rb) * (eps_rho * rb) = eps_rho * rs)
-                # Wait: because correlated density error shifts all rays over the void coherently within one station:
+                # Station systematic variance coefficient from coherent correlated density error:
                 sum_rs = float(np.sum(rs))
                 V_sys_coeff += (eps_rho * sum_rs) ** 2
                 d_sum_rs = np.sum(drs, axis=(1, 2))
                 dV_sys_dtheta[k] += 2.0 * (eps_rho ** 2) * sum_rs * d_sum_rs
 
-            # Propagate parallax_gain derivative wrt station positions (x_0,y_0), (x_1,y_1)
+            # Propagate all-pairs parallax_gain derivative wrt all K station positions (x_k, y_k)
             if n_stations >= 2:
                 sum_rs_all_sq = sum(float(np.sum(rs)) ** 2 for rs in station_signals)
                 d_eps2_dpg = 2.0 * (eps_rho ** 2) / max(parallax_gain, 1.0e-8)
-                dV_sys_dtheta[0, :2] += d_eps2_dpg * sum_rs_all_sq * dpg_dxy0
-                dV_sys_dtheta[1, :2] += d_eps2_dpg * sum_rs_all_sq * dpg_dxy1
+                dV_sys_dtheta[:, :2] += (d_eps2_dpg * sum_rs_all_sq) * dpg_dxy
 
-            # Exact non-collapsing inverse-rate formulation:
-            # I_net = 1 / T_req = I_stat_rate / Z^2 - V_sys_coeff / (I_stat_rate + 1e-9)
-            # Notice: when I_stat_rate -> 0 (bad pose pointing away from target), I_net -> 0,
-            # so T_req = 1 / softplus(I_net, eps_I) goes to +1/eps_I (HUGE), eliminating reward hacking.
+            # Smooth non-collapsing inverse-rate discovery-time surrogate:
+            #   I_net = I_stat_rate / Z^2 - V_sys_coeff / (I_stat_rate + 1e-9)
+            #   s_net = eps_I * log(1 + exp(I_net / eps_I)) + eps_min
+            # with eps_I = 1e-4 day^-1 and eps_min = 1e-6 day^-1:
+            #   - For viable poses (I_net >> 1e-4): s_net = I_net identically.
+            #   - At I_net = 0 (ceiling boundary): T_req = 1 / (eps_I * ln(2) + eps_min) ~= 1.42e4 days.
+            #   - For blind / infeasible poses (I_net << 0): T_req saturates smoothly at 1 / eps_min = 1e6 days.
             Z2 = self.global_z_threshold ** 2
             I_safe = I_stat_rate + 1.0e-9
             I_net = (I_stat_rate / Z2) - (V_sys_coeff / I_safe)
             eps_I = 1.0e-4
+            eps_min = 1.0e-6
             z_b = np.clip(I_net / eps_I, -40.0, 40.0)
             if I_net > 30.0 * eps_I:
-                s_net = I_net
+                s_net = I_net + eps_min
                 sig_net = 1.0
             else:
-                s_net = eps_I * np.log1p(np.exp(z_b)) + 1.0e-9
+                s_net = eps_I * np.log1p(np.exp(z_b)) + eps_min
                 sig_net = 1.0 / (1.0 + np.exp(-z_b))
 
             T_req = 1.0 / s_net

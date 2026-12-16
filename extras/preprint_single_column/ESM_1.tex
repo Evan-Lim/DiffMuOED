@@ -97,10 +97,10 @@ Underground muon energy loss in calcium carbonate ($\mathrm{CaCO}_3$, $\langle Z
 
 To provide smooth, twice continuously differentiable lookups inside the adjoint optimization loop, continuous slowing-down ranges are integrated via eight-node Gauss--Legendre subpanels across $600$ logarithmic kinetic-energy intervals from $0.05$~GeV to $40$~TeV and inverted onto a $C^2$ cubic spline $E_{\min}(X)$, matching tabulated total stopping powers and ranges at $10$~GeV and $100$~GeV within $0.32\%$. Transmitted fluxes are interpolated on a $C^2$ bicubic spline in $(X, \cos\theta)$ over $114 \times 49$ nodes to supply continuous analytic derivatives $\partial \Phi / \partial X$ and $\partial \Phi / \partial \cos\theta$. Multiple Coulomb scattering through decelerating limestone is evaluated via backward integration of the Highland--Lynch--Dahl differential variance~\cite{highland1975,lynch1991,navas2024pdg}.
 
-\section{Calibration-Ray Layout Sensitivity of the GRF Resonance}
+\section{GRF Sensitivity, Multi-Kernel Robustness, and Surrogate Accuracy Audit}
 \label{sec:supp_cal}
 
-To verify whether the cavity-scale correlation resonance near $L_{\mathrm{corr}} = 8$~m reported in Section~3.3 of the main manuscript depends strongly on the discretization of off-chamber background rays, we vary the number of surrounding calibration rays per viewing station across four concentric angular ring configurations ($N_{\mathrm{cal}} \in \{8, 16, 24, 32\}$) while keeping the $4.0\%$ pointwise GRF prior ($\sigma_\rho = 0.10\text{ g\,cm}^{-3}$), $0.5\%$ statistical ray noise, and $48$-node chord quadrature fixed. Table~\ref{tab:supp_cal} shows that quadrupling the off-chamber ray count shifts single-view residual density uncertainty by less than $1\%$ in relative terms ($1.249\%$ to $1.240\%$) and dual-view orthogonal residual uncertainty from $0.921\%$ to $0.889\%$, keeping the parallax suppression factor stably between $1.36\times$ and $1.40\times$.
+To verify whether the cavity-scale correlation resonance near $L_{\mathrm{corr}} = 8$~m reported in Section~3.3 of the main manuscript depends strongly on off-chamber background ray discretization, we vary the number of surrounding calibration rays per viewing station across four concentric angular ring configurations ($N_{\mathrm{cal}} \in \{8, 16, 24, 32\}$) while keeping the $4.0\%$ pointwise GRF prior ($\sigma_\rho = 0.10\text{ g\,cm}^{-3}$), $0.5\%$ statistical ray noise, and $48$-node chord quadrature fixed. Table~\ref{tab:supp_cal} shows that quadrupling the off-chamber ray count shifts single-view residual density uncertainty by less than $1\%$ in relative terms ($1.249\%$ to $1.240\%$) and dual-view orthogonal residual uncertainty from $0.921\%$ to $0.889\%$, keeping the parallax suppression factor stably between $1.36\times$ and $1.40\times$.
 
 \begin{table}[t]
 \centering
@@ -116,6 +116,39 @@ $8$ & $12^\circ$ & $1.249$ & $0.921$ & $1.357\times$ \\
 $16$ (baseline) & $12^\circ, 22^\circ$ & $1.248$ & $0.907$ & $1.377\times$ \\
 $24$ & $12^\circ, 17^\circ, 22^\circ$ & $1.241$ & $0.892$ & $1.392\times$ \\
 $32$ & $12^\circ, 16^\circ, 20^\circ, 24^\circ$ & $1.240$ & $0.889$ & $1.395\times$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+To assess robustness to geological roughness, Figure~\ref{fig:supp_kernels} repeats the exact $48$-node chord double-quadrature Schur scan across three isotropic covariance kernels, namely Gaussian ($\nu \to \infty$), Mat\'ern ($\nu = 3/2$), and exponential ($\nu = 1/2$). All three kernels exhibit their peak single-view and dual-view residual uncertainty at $L_{\mathrm{corr}} = 8$~m, with single-view peaks of $1.248\%$ (Gaussian), $1.168\%$ (Mat\'ern $\nu = 3/2$), and $1.056\%$ (exponential) and consistent parallax suppression ($1.37\times$ to $1.38\times$). At long correlation lengths ($L_{\mathrm{corr}} = 200$~m), the rough exponential kernel retains a $2.5\times$ larger single-view residual tail ($0.385\%$ vs.\ $0.154\%$) because non-differentiable spatial fluctuations preserve short-scale variance along the chamber ray.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{/tmp/sn_figs/FigS2.pdf}
+\caption{Multi-kernel 3D GRF Schur-conditioned residual density uncertainty across correlation lengths $L_{\mathrm{corr}} \in [2, 200]$~m for Gaussian ($\nu \to \infty$), Mat\'ern ($\nu = 3/2$), and exponential ($\nu = 1/2$) kernels under single-view (a) and dual-view orthogonal parallax (b) observation.}
+\label{fig:supp_kernels}
+\end{figure}
+
+Table~\ref{tab:supp_surrogate} audits the smooth Schur-calibrated systematic surrogate $\sigma_{\rho,\mathrm{eff}}$ used inside the inner OED loop (Section~4 of the main manuscript) directly against exact $48$-node Gaussian Schur conditioning across $L_{\mathrm{corr}} \in [2, 200]$~m. Near the cavity-scale resonance band ($L_{\mathrm{corr}} = 8$ to $12$~m), the surrogate matches exact Schur residuals within $0.03$ to $0.08$ percentage points for single view and $0.03$ to $0.11$ percentage points for dual view, while conservatively over-predicting by up to $0.30$ percentage points around $25$~m and under-predicting by $-0.38$ percentage points at $2$~m.
+
+\begin{table}[t]
+\centering
+\caption{Direct accuracy audit comparing the smooth OED systematic surrogate $\sigma_{\rho,\mathrm{eff}}$ against exact $48$-node Gaussian Schur-conditioned residual density uncertainty across correlation lengths $L_{\mathrm{corr}}$.}
+\label{tab:supp_surrogate}
+\footnotesize
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{@{}rrrrrrr@{}}
+\toprule
+$L_{\mathrm{corr}}$ (m) & Exact 1-V (\%) & Surr.\ 1-V (\%) & Diff.\ 1-V (pp) & Exact 2-V (\%) & Surr.\ 2-V (\%) & Diff.\ 2-V (pp) \\
+\midrule
+$2$ & $0.783$ & $0.400$ & $-0.383$ & $0.567$ & $0.299$ & $-0.269$ \\
+$4$ & $1.046$ & $0.777$ & $-0.269$ & $0.767$ & $0.581$ & $-0.187$ \\
+$8$ & $1.248$ & $1.167$ & $-0.081$ & $0.907$ & $0.872$ & $-0.034$ \\
+$10$ & $1.227$ & $1.200$ & $-0.027$ & $0.862$ & $0.897$ & $+0.035$ \\
+$12$ & $1.143$ & $1.178$ & $+0.035$ & $0.766$ & $0.880$ & $+0.115$ \\
+$25$ & $0.473$ & $0.777$ & $+0.304$ & $0.312$ & $0.581$ & $+0.269$ \\
+$80$ & $0.203$ & $0.288$ & $+0.085$ & $0.144$ & $0.215$ & $+0.072$ \\
+$200$ & $0.154$ & $0.242$ & $+0.088$ & $0.109$ & $0.181$ & $+0.072$ \\
 \bottomrule
 \end{tabular}
 \end{table}

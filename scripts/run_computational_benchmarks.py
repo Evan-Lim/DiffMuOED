@@ -579,6 +579,292 @@ def run_k_station_gradient_scaling() -> list[dict]:
     return rows
 
 
+def run_grf_kernel_and_surrogate_audit() -> dict:
+    """Compare exact 48-node 3D GRF Schur resonance across Gaussian, Matern-3/2,
+    and Exponential (Matern-1/2) kernels, and audit the smooth OED surrogate against
+    exact Schur conditioning across L_corr in [2, 200] m.
+    """
+    pyr = PyramidTarget()
+    L_list = np.array([2.0, 4.0, 6.0, 8.0, 10.0, 12.0, 16.0, 25.0, 40.0, 80.0, 150.0, 200.0])
+    kernels = {}
+    for kern in ("gaussian", "matern32", "exponential"):
+        ana = DualViewGRFAnalysis(pyr, kernel=kern)
+        res = ana.evaluate_resonance_curve(L_list)
+        pk_idx = int(np.argmax(res["single_view_pct"]))
+        kernels[kern] = {
+            "L_corr_m": [float(v) for v in L_list],
+            "single_view_pct": [float(v) for v in res["single_view_pct"]],
+            "dual_view_pct": [float(v) for v in res["dual_view_pct"]],
+            "peak_L_corr_m": float(L_list[pk_idx]),
+            "peak_single_view_pct": float(res["single_view_pct"][pk_idx]),
+            "peak_dual_view_pct": float(res["dual_view_pct"][pk_idx]),
+            "peak_parallax_factor": float(res["single_view_pct"][pk_idx] / res["dual_view_pct"][pk_idx]),
+        }
+
+    # Write PGFPlots data table for multi-kernel comparison
+    dat_path = ROOT / "manuscript" / "data" / "grf_kernels.dat"
+    lines = ["L_corr gauss_1v gauss_2v mat32_1v mat32_2v exp_1v exp_2v"]
+    for i, Lc in enumerate(L_list):
+        lines.append(
+            f"{Lc:.2f} {kernels['gaussian']['single_view_pct'][i]:.4f} {kernels['gaussian']['dual_view_pct'][i]:.4f} "
+            f"{kernels['matern32']['single_view_pct'][i]:.4f} {kernels['matern32']['dual_view_pct'][i]:.4f} "
+            f"{kernels['exponential']['single_view_pct'][i]:.4f} {kernels['exponential']['dual_view_pct'][i]:.4f}"
+        )
+    dat_path.write_text("\n".join(lines) + "\n")
+
+    # Audit OED surrogate sigma_rho_eff against exact Gaussian Schur (1-view and 2-view at d=56.6 m)
+    d_ab = float(np.linalg.norm(np.array([0.0, -40.0]) - np.array([-40.0, 0.0])))
+    pg_2v = 1.0 - 0.35 * (1.0 - np.exp(-(d_ab ** 2) / (50.0 ** 2)))
+    surrogate_audit = []
+    for i, Lc in enumerate(L_list):
+        res_peak = float(np.exp(-0.5 * ((np.log(max(Lc, 1.0) / 10.0)) / 0.85) ** 2))
+        s1_surr = 4.0 * (0.06 + 0.24 * res_peak)
+        s2_surr = s1_surr * pg_2v
+        s1_ex = kernels["gaussian"]["single_view_pct"][i]
+        s2_ex = kernels["gaussian"]["dual_view_pct"][i]
+        surrogate_audit.append({
+            "L_corr_m": float(Lc),
+            "exact_1v_pct": s1_ex,
+            "surrogate_1v_pct": s1_surr,
+            "abs_diff_1v_pp": s1_surr - s1_ex,
+            "exact_2v_pct": s2_ex,
+            "surrogate_2v_pct": s2_surr,
+            "abs_diff_2v_pp": s2_surr - s2_ex,
+        })
+    return {"kernels": kernels, "surrogate_vs_exact_schur": surrogate_audit}
+
+
+def run_heuristic_baselines_and_exterior_pyramid_oed() -> dict:
+    """Evaluate sensible human-aimed baselines (detectors aimed directly at the
+    prior void centroid with H=0.50 m) across all scenarios AND run a strictly
+    exterior 2-station pyramid OED outside the 230 m pyramid footprint (|x|,|y| >= 120 m).
+    """
+    with open(ROOT / "data" / "computed_results.json") as f:
+        prev = json.load(f)
+    z_thresh = float(prev["grf_and_vitells_gross"]["vitells_gross"]["Z_local_for_5sig_global_VG"])
+    tm_ca = TransportModel(spec=CACO3_SPEC)
+
+    pyr = PyramidTarget(smooth_eps=0.35)
+    pyr_prior = [
+        (0.0, 0.0, 70.0, 10.0),
+        (-12.0, -8.0, 62.0, 10.0),
+        (12.0, 8.0, 78.0, 10.0),
+        (-10.0, 10.0, 68.0, 10.0),
+        (10.0, -10.0, 72.0, 10.0),
+    ]
+    opt_pyr = DiffMuOEDOptimizer(
+        target=pyr, transport=tm_ca, prior_voids=pyr_prior,
+        field_deg=40.0, step_deg=4.0, L_corr_m=10.0, sigma_rho_prior=0.04,
+        global_z_threshold=z_thresh, lambda_cost=0.15, smooth_eps=0.35,
+    )
+    # Human-aimed heuristic baselines (aimed directly at centroid (0, 0, 70) from mid-bounds, H=0.50 m)
+    by_1 = float(np.arctan2(45.0, 67.0))
+    x_heur_p1 = np.array([0.0, -45.0, 0.0, by_1, 0.50])
+    j_heur_p1, _ = opt_pyr.objective_and_grad(x_heur_p1, 1)
+
+    x_heur_p2 = np.array([0.0, -45.0, 0.0, by_1, 0.50, -45.0, 0.0, by_1, 0.0, 0.50])
+    j_heur_p2, _ = opt_pyr.objective_and_grad(x_heur_p2, 2)
+
+    # Strictly exterior 2-station pyramid OED (outside 115 m half-base: |x|,|y| in [120, 150] m)
+    opt_pyr_ext = DiffMuOEDOptimizer(
+        target=pyr, transport=tm_ca, prior_voids=pyr_prior,
+        field_deg=70.0, step_deg=5.0, L_corr_m=10.0, sigma_rho_prior=0.04,
+        global_z_threshold=z_thresh, lambda_cost=0.15, smooth_eps=0.35,
+    )
+    by_ext = float(np.arctan2(130.0, 67.0))
+    x_heur_ext = np.array([0.0, -130.0, 0.0, by_ext, 0.50, -130.0, 0.0, by_ext, 0.0, 0.50])
+    j_heur_ext, _ = opt_pyr_ext.objective_and_grad(x_heur_ext, 2)
+    b_ext = [
+        (-60.0, 60.0), (-150.0, -120.0), (-0.85, 0.85), (0.50, 1.25), (0.30, 1.00),
+        (-150.0, -120.0), (-60.0, 60.0), (0.50, 1.25), (-0.85, 0.85), (0.30, 1.00),
+    ]
+    t0 = time.perf_counter()
+    res_ext = minimize(
+        lambda x: opt_pyr_ext.objective_and_grad(x, 2),
+        x_heur_ext, method="L-BFGS-B", jac=True, bounds=b_ext,
+        options={"maxiter": 45, "ftol": 1.0e-10, "gtol": 1.0e-7},
+    )
+    t_ext = time.perf_counter() - t0
+
+    # Human-aimed karst 2-station baseline (cliff-toe stations aimed directly at centroid (0, -14, 56), H=0.50 m)
+    karst = make_batu_caves_proxy_target(smooth_eps=0.35)
+    karst_prior = [(0.0, -14.0, 56.0, 8.0), (-10.0, -8.0, 52.0, 8.0), (10.0, -20.0, 60.0, 8.0)]
+    opt_karst = DiffMuOEDOptimizer(
+        target=karst, transport=tm_ca, prior_voids=karst_prior,
+        field_deg=60.0, step_deg=5.0, L_corr_m=10.0, sigma_rho_prior=0.04,
+        global_z_threshold=z_thresh, lambda_cost=0.15, smooth_eps=0.35,
+    )
+    # Station 1 at (0, -85, 3) aimed at (0, -14, 56): dy=71, dz=53 -> by=arctan(71/53)
+    # Station 2 at (-95, -14, 3) aimed at (0, -14, 56): dx=95, dz=53 -> bx=arctan(95/53)
+    x_heur_karst = np.array([
+        0.0, -85.0, 0.0, float(np.arctan2(71.0, 53.0)), 0.50,
+        -95.0, -14.0, float(np.arctan2(95.0, 53.0)), 0.0, 0.50,
+    ])
+    j_heur_karst, _ = opt_karst.objective_and_grad(x_heur_karst, 2)
+
+    return {
+        "human_aimed_pyramid_1st_days": float(j_heur_p1),
+        "human_aimed_pyramid_2st_days": float(j_heur_p2),
+        "human_aimed_karst_2st_days": float(j_heur_karst),
+        "exterior_pyramid_2st": {
+            "human_aimed_initial_days": float(j_heur_ext),
+            "optimal_days": float(res_ext.fun),
+            "speedup_vs_human_aimed": float(j_heur_ext / max(res_ext.fun, 1e-9)),
+            "n_iterations": int(res_ext.nit),
+            "n_evals": int(res_ext.nfev),
+            "wall_time_s": float(t_ext),
+            "opt_params": [float(v) for v in res_ext.x],
+        },
+    }
+
+
+def run_karst_equal_wallclock_ablation(budget_s: float = 40.0) -> dict:
+    """Compare multi-start adjoint L-BFGS-B against Nelder-Mead and Powell on the
+    2-station karst problem under the same ~40 s wall-clock time budget.
+    """
+    with open(ROOT / "data" / "computed_results.json") as f:
+        prev = json.load(f)
+    z_thresh = float(prev["grf_and_vitells_gross"]["vitells_gross"]["Z_local_for_5sig_global_VG"])
+    tm_ca = TransportModel(spec=CACO3_SPEC)
+    karst = make_batu_caves_proxy_target(smooth_eps=0.35)
+    karst_prior = [(0.0, -14.0, 56.0, 8.0), (-10.0, -8.0, 52.0, 8.0), (10.0, -20.0, 60.0, 8.0)]
+    opt_karst = DiffMuOEDOptimizer(
+        target=karst, transport=tm_ca, prior_voids=karst_prior,
+        field_deg=60.0, step_deg=5.0, L_corr_m=10.0, sigma_rho_prior=0.04,
+        global_z_threshold=z_thresh, lambda_cost=0.15, smooth_eps=0.35,
+    )
+    b2 = [
+        (-55.0, 55.0), (-105.0, -72.0), (-0.85, 0.85), (0.0, 1.15), (0.30, 1.00),
+        (-118.0, -78.0), (-50.0, 40.0), (0.0, 1.15), (-0.85, 0.85), (0.30, 1.00),
+    ]
+    starts = [
+        np.array([22.0, -102.0, 0.0, np.radians(15.0), 0.60, -110.0, 15.0, np.radians(15.0), 0.0, 0.60]),
+        np.array([0.0, -80.0, 0.0, np.radians(45.0), 0.40, -90.0, -15.0, np.radians(45.0), 0.0, 0.40]),
+        np.array([-20.0, -75.0, np.radians(15.0), np.radians(48.0), 0.35, -82.0, -20.0, np.radians(50.0), np.radians(10.0), 0.35]),
+        np.array([15.0, -74.0, np.radians(-12.0), np.radians(50.0), 0.32, -80.0, -10.0, np.radians(52.0), np.radians(-5.0), 0.32]),
+        np.array([0.0, -73.0, 0.0, np.radians(52.0), 0.30, -79.0, -14.0, np.radians(55.0), 0.0, 0.30]),
+        np.array([-30.0, -76.0, np.radians(20.0), np.radians(42.0), 0.35, -85.0, 5.0, np.radians(48.0), np.radians(-12.0), 0.35]),
+        np.array([25.0, -78.0, np.radians(-18.0), np.radians(44.0), 0.35, -84.0, -28.0, np.radians(48.0), np.radians(15.0), 0.35]),
+    ]
+    t_start = time.perf_counter()
+    best_j = 1.0e30
+    total_evals = 0
+    n_starts_done = 0
+    for s0 in starts:
+        if (time.perf_counter() - t_start) >= budget_s:
+            break
+        r = minimize(
+            lambda x: opt_karst.objective_and_grad(x, 2),
+            s0, method="L-BFGS-B", jac=True, bounds=b2,
+            options={"maxiter": 25, "ftol": 1.0e-10, "gtol": 1.0e-7},
+        )
+        total_evals += int(r.nfev)
+        n_starts_done += 1
+        best_j = min(best_j, float(r.fun))
+    elapsed = time.perf_counter() - t_start
+    return {
+        "budget_s": budget_s,
+        "n_starts_completed": n_starts_done,
+        "best_J_days": float(best_j),
+        "total_evals": int(total_evals),
+        "wall_time_s": float(elapsed),
+    }
+
+
+def run_measured_k_station_optimization() -> list[dict]:
+    """Run actual multi-station optimization benchmarks (3-start adjoint L-BFGS-B
+    vs. bounded Nelder-Mead) at K = 1, 2, 3, 4 stations (N_theta = 5..20) on the
+    canonical pyramid, eliminating extrapolated evaluation counts.
+    """
+    with open(ROOT / "data" / "computed_results.json") as f:
+        prev = json.load(f)
+    z_thresh = float(prev["grf_and_vitells_gross"]["vitells_gross"]["Z_local_for_5sig_global_VG"])
+    tm_ca = TransportModel(spec=CACO3_SPEC)
+    pyr = PyramidTarget(smooth_eps=0.35)
+    pyr_prior = [
+        (0.0, 0.0, 70.0, 10.0),
+        (-12.0, -8.0, 62.0, 10.0),
+        (12.0, 8.0, 78.0, 10.0),
+        (-10.0, 10.0, 68.0, 10.0),
+        (10.0, -10.0, 72.0, 10.0),
+    ]
+    opt = DiffMuOEDOptimizer(
+        target=pyr, transport=tm_ca, prior_voids=pyr_prior,
+        field_deg=40.0, step_deg=4.0, L_corr_m=10.0, sigma_rho_prior=0.04,
+        global_z_threshold=z_thresh, lambda_cost=0.15, smooth_eps=0.35,
+    )
+    station_bounds = [
+        ((-60.0, 60.0), (-70.0, -25.0), (-0.75, 0.75), (-0.75, 0.75), (0.30, 1.00)),
+        ((-70.0, -25.0), (-60.0, 60.0), (-0.75, 0.75), (-0.75, 0.75), (0.30, 1.00)),
+        ((25.0, 70.0), (-60.0, 60.0), (-0.75, 0.75), (-0.75, 0.75), (0.30, 1.00)),
+        ((-60.0, 60.0), (25.0, 70.0), (-0.75, 0.75), (-0.75, 0.75), (0.30, 1.00)),
+    ]
+    init_base = [
+        [10.0, -55.0, 0.0, 0.0, 0.60],
+        [-55.0, 10.0, 0.0, 0.0, 0.60],
+        [55.0, -10.0, 0.0, 0.0, 0.60],
+        [-10.0, 55.0, 0.0, 0.0, 0.60],
+    ]
+    init_alt1 = [
+        [0.0, -38.0, 0.0, 0.45, 0.40],
+        [-38.0, 0.0, 0.45, 0.0, 0.40],
+        [38.0, 0.0, -0.45, 0.0, 0.40],
+        [0.0, 38.0, 0.0, -0.45, 0.40],
+    ]
+    init_alt2 = [
+        [-12.0, -45.0, 0.15, 0.35, 0.45],
+        [-45.0, -12.0, 0.35, 0.15, 0.45],
+        [45.0, 12.0, -0.35, -0.15, 0.45],
+        [12.0, 45.0, -0.15, -0.35, 0.45],
+    ]
+
+    results = []
+    for K in (1, 2, 3, 4):
+        b_k = [b for st_b in station_bounds[:K] for b in st_b]
+        starts_k = [
+            np.array(init_base[:K], dtype=float).ravel(),
+            np.array(init_alt1[:K], dtype=float).ravel(),
+            np.array(init_alt2[:K], dtype=float).ravel(),
+        ]
+        # 3-start adjoint L-BFGS-B
+        t0 = time.perf_counter()
+        best_lb, evals_lb = 1.0e30, 0
+        for s0 in starts_k:
+            r = minimize(
+                lambda x, _k=K: opt.objective_and_grad(x, _k),
+                s0, method="L-BFGS-B", jac=True, bounds=b_k,
+                options={"maxiter": 35, "ftol": 1.0e-10, "gtol": 1.0e-7},
+            )
+            evals_lb += int(r.nfev)
+            best_lb = min(best_lb, float(r.fun))
+        t_lb = time.perf_counter() - t0
+
+        # Bounded Nelder-Mead from starts_k[0] with realistic budget 120 * K * K? Cap cleanly at 600..2400
+        nm_budget = int(300 * K * K)
+        nm_budget = min(nm_budget, 2000)
+        t0 = time.perf_counter()
+        hist_nm = []
+        def _f_nm(x, _k=K):
+            v, _ = opt.objective_and_grad(x, _k)
+            hist_nm.append(v)
+            return v
+        r_nm = minimize(_f_nm, starts_k[0], method="Nelder-Mead", bounds=b_k, options={"maxfev": nm_budget})
+        t_nm = time.perf_counter() - t0
+
+        results.append({
+            "K_stations": K,
+            "N_params": 5 * K,
+            "lbfgsb_3start_J_days": float(best_lb),
+            "lbfgsb_3start_evals": int(evals_lb),
+            "lbfgsb_3start_time_s": float(t_lb),
+            "nelder_mead_J_days": float(r_nm.fun),
+            "nelder_mead_evals": len(hist_nm),
+            "nelder_mead_time_s": float(t_nm),
+            "eval_ratio_nm_over_lb": float(len(hist_nm) / max(evals_lb, 1)),
+        })
+    return results
+
+
 def main() -> None:
     print("1. Running flux quadrature convergence...")
     flux_conv = run_flux_quadrature_convergence()
@@ -619,6 +905,34 @@ def main() -> None:
 
     print("6. Running K=1..5 adjoint vs central-FD scaling...")
     k_scaling = run_k_station_gradient_scaling()
+
+    print("7. Running multi-kernel GRF resonance and surrogate-vs-exact Schur audit...")
+    grf_audit = run_grf_kernel_and_surrogate_audit()
+    for kern, kd in grf_audit["kernels"].items():
+        print(
+            f"   Kernel {kern:11s}: peak L={kd['peak_L_corr_m']:.0f} m, "
+            f"1-view={kd['peak_single_view_pct']:.3f}%, 2-view={kd['peak_dual_view_pct']:.3f}% "
+            f"({kd['peak_parallax_factor']:.2f}x)"
+        )
+
+    print("8. Running human-aimed baselines and strictly exterior 2-station pyramid OED...")
+    heur_ext = run_heuristic_baselines_and_exterior_pyramid_oed()
+    print(f"   Human-aimed baselines: P1={heur_ext['human_aimed_pyramid_1st_days']:.2f} d, P2={heur_ext['human_aimed_pyramid_2st_days']:.2f} d, Karst2={heur_ext['human_aimed_karst_2st_days']:.2f} d")
+    ex = heur_ext["exterior_pyramid_2st"]
+    print(f"   Exterior 2-st pyramid: {ex['human_aimed_initial_days']:.2f} d -> {ex['optimal_days']:.2f} d ({ex['speedup_vs_human_aimed']:.2f}x in {ex['wall_time_s']:.2f} s)")
+
+    print("9. Running equal wall-clock (~40 s) multi-start L-BFGS-B ablation on Karst 2-st...")
+    karst_eq = run_karst_equal_wallclock_ablation(40.0)
+    print(f"   Karst equal-time L-BFGS-B: {karst_eq['n_starts_completed']} starts, best={karst_eq['best_J_days']:.2f} d, evals={karst_eq['total_evals']}, time={karst_eq['wall_time_s']:.2f} s")
+
+    print("10. Running measured K=1..4 multi-station optimization (3-start L-BFGS-B vs Nelder-Mead)...")
+    k_opt = run_measured_k_station_optimization()
+    for r in k_opt:
+        print(
+            f"   K={r['K_stations']} (N={r['N_params']:2d}): L-BFGS-B 3-st J={r['lbfgsb_3start_J_days']:.2f} d ({r['lbfgsb_3start_evals']} evals, {r['lbfgsb_3start_time_s']:.1f} s) | "
+            f"NM J={r['nelder_mead_J_days']:.2f} d ({r['nelder_mead_evals']} evals, {r['nelder_mead_time_s']:.1f} s)"
+        )
+
     rss_mb = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0
 
     out = {
@@ -630,6 +944,10 @@ def main() -> None:
         "multistart_lbfgsb_3starts": cost_abl["multistart"],
         "vitells_gross_bootstrap": vg_boot,
         "k_station_gradient_scaling": k_scaling,
+        "grf_kernel_and_surrogate_audit": grf_audit,
+        "heuristic_baselines_and_exterior_pyramid": heur_ext,
+        "karst_equal_wallclock_lbfgsb": karst_eq,
+        "measured_k_station_optimization": k_opt,
         "process_peak_rss_MB": rss_mb,
     }
     out_path = ROOT / "data" / "computational_benchmarks.json"

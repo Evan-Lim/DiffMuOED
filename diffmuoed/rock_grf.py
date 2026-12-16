@@ -15,13 +15,23 @@ _GL_X, _GL_W = np.polynomial.legendre.leggauss(_N_GL_RAY)
 class GRFCovarianceModel:
     """Compute ray-to-ray opacity covariance C_X from a 3D isotropic GRF.
 
-    Cov[delta_rho(r), delta_rho(r')] = sigma_rho^2 * exp(-||r - r'||^2 / (2 L_corr^2))
-    integrated along each ray's rock chord [t_enter, t_exit] via Gauss-Legendre
-    quadrature, yielding positive semi-definite C_X in (g/cm^2)^2.
+    Supports three isotropic covariance kernels:
+      - "gaussian" (squared-exponential, nu -> inf):
+            sigma_rho^2 * exp(-r^2 / (2 L_corr^2))
+      - "matern32" (Matern nu = 3/2, C^1 rough realizations):
+            sigma_rho^2 * (1 + sqrt(3) r / L_corr) * exp(-sqrt(3) r / L_corr)
+      - "exponential" (Matern nu = 1/2, C^0 fractured rock realizations):
+            sigma_rho^2 * exp(-r / L_corr)
+
+    Integrated along each ray's rock chord [t_enter, t_exit] via 48-node
+    Gauss-Legendre double quadrature, yielding positive semi-definite C_X in (g/cm^2)^2.
     """
 
-    def __init__(self, sigma_rho_g_cm3: float = 0.10):
+    def __init__(self, sigma_rho_g_cm3: float = 0.10, kernel: str = "gaussian"):
+        if kernel not in ("gaussian", "matern32", "exponential"):
+            raise ValueError(f"Unsupported GRF kernel: {kernel}")
         self.sigma_rho = float(sigma_rho_g_cm3)
+        self.kernel = str(kernel)
 
     def build_ray_covariance(
         self,
@@ -59,7 +69,16 @@ class GRFCovarianceModel:
         p_flat = pts.reshape(-1, 3)
         diff = p_flat[:, None, :] - p_flat[None, :, :]
         dist2 = np.sum(diff ** 2, axis=-1)
-        ker = (self.sigma_rho ** 2) * np.exp(-0.5 * dist2 / (float(L_corr_m) ** 2))
+        Lc = float(L_corr_m)
+        if self.kernel == "gaussian":
+            ker = (self.sigma_rho ** 2) * np.exp(-0.5 * dist2 / (Lc ** 2))
+        elif self.kernel == "matern32":
+            r = np.sqrt(np.maximum(dist2, 0.0))
+            s = np.sqrt(3.0) * r / Lc
+            ker = (self.sigma_rho ** 2) * (1.0 + s) * np.exp(-s)
+        else:  # exponential (Matern nu = 1/2)
+            r = np.sqrt(np.maximum(dist2, 0.0))
+            ker = (self.sigma_rho ** 2) * np.exp(-r / Lc)
 
         # Contract with chord weights along blocks of _N_GL_RAY
         W_mat = np.zeros((n_rays, n_rays * _N_GL_RAY), dtype=float)
@@ -83,13 +102,15 @@ class DualViewGRFAnalysis:
         det_b: tuple[float, float, float] = (-40.0, 0.0, 3.0),
         sigma_rho: float = 0.10,
         ray_stat_rel_opacity_err: float = 0.005,
+        kernel: str = "gaussian",
     ):
         self.target = target
         self.det_a = np.asarray(det_a, dtype=float)
         self.det_b = np.asarray(det_b, dtype=float)
         self.sigma_rho = float(sigma_rho)
         self.ray_stat_rel_opacity_err = float(ray_stat_rel_opacity_err)
-        self.grf = GRFCovarianceModel(sigma_rho_g_cm3=sigma_rho)
+        self.kernel = str(kernel)
+        self.grf = GRFCovarianceModel(sigma_rho_g_cm3=sigma_rho, kernel=self.kernel)
 
     def _build_station_rays(
         self, origin: np.ndarray, void_centre: np.ndarray

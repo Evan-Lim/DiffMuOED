@@ -1,5 +1,5 @@
-Adjoint gradients accelerate muography OED 10x to 50x over finite differences
+Adjoint gradients accelerate muography OED 10x to 56x over finite differences
 Gauss-Legendre quadrature converges to machine precision for flux and GRF integrals
-Two-dimensional matched-filter GLRT stays invariant across angular pixel resolutions
-Multi-start L-BFGS-B escapes non-convex basins with 2x to 16x fewer evaluations
+GRF cavity-scale resonance holds across Gaussian, Matern, and exponential kernels
+Multi-start L-BFGS-B beats Nelder-Mead in up to 15x less time across 1 to 4 stations
 Forward timescales match three published field campaigns within 2% to 18%

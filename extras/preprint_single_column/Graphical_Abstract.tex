@@ -81,12 +81,12 @@
 \draw[->, very thick, amberline, dashed] (s4.south) |- (opt.east);
 \draw[->, very thick, amberline, dashed] (opt.west) -| (s1.south);
 
-\node[font=\scriptsize, text=amberline, align=center] at (11.45, -2.35) {Exact $\nabla_{\boldsymbol{\Theta}} J$\\($10\times$--$50\times$ faster than central FD)};
+\node[font=\scriptsize, text=amberline, align=center] at (11.45, -2.35) {Exact $\nabla_{\boldsymbol{\Theta}} J$\\($10\times$--$56\times$ faster than central FD)};
 \node[font=\scriptsize, text=amberline, align=center] at (0.60, -2.35) {Updated multi-station\\pose vector $\boldsymbol{\Theta}$};
 
 % Bottom Row: Verified Computational & Empirical Benchmarks
 \node[metric] at (1.5, -3.70) {\textbf{\color{navy}Numerical Rigor}\\Flux \& GRF quad.\ $<10^{-13}$\\Analytic vs.\ FD grad.\ $<10^{-5}$};
-\node[metric] at (6.0, -3.70) {\textbf{\color{tealaccent}Optimizer Ablation}\\$2\times$--$16\times$ fewer evals vs.\ NM/Powell\\Dual pyramid $0.79\,$d, karst $11.7\,$d};
+\node[metric] at (6.0, -3.70) {\textbf{\color{tealaccent}Optimizer Ablation}\\$2\times$--$15.5\times$ faster vs.\ NM ($K=1$--$4$)\\Dual pyramid $0.91\,$d, karst $10.7\,$d};
 \node[metric] at (10.5, -3.70) {\textbf{\color{amberline}Empirical Plausibility}\\Temperino, Mt.\ Echia, Khufu NFC\\Timescales matched within $2\%$--$18\%$};
 
 \end{tikzpicture}
