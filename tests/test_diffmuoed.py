@@ -278,3 +278,21 @@ def test_matern_and_exponential_grf_kernels_psd():
         )
         assert np.allclose(C_X, C_X.T, atol=1.0e-12)
         assert np.all(np.linalg.eigvalsh(C_X) > 0.0)
+
+
+def test_exterior_dual_view_grf_filters_open_sky_rays():
+    """Verify DualViewGRFAnalysis filters open-sky rays cleanly at exterior positions."""
+    from diffmuoed.rock_grf import DualViewGRFAnalysis
+
+    pyr = PyramidTarget()
+    dv = DualViewGRFAnalysis(
+        pyr,
+        det_a=(0.0, -120.0, 3.0),
+        det_b=(-120.0, 0.0, 3.0),
+        sigma_rho=0.10,
+        ray_stat_rel_opacity_err=0.005,
+    )
+    res = dv.evaluate_resonance_curve([8.0, 10.0, 12.0])
+    assert np.all(np.isfinite(res["single_view_pct"]))
+    assert np.all(np.isfinite(res["dual_view_pct"]))
+    assert np.all(res["dual_view_pct"] < res["single_view_pct"])

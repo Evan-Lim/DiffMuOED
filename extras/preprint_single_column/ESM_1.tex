@@ -124,16 +124,16 @@ To assess robustness to geological roughness, Figure~\ref{fig:supp_kernels} repe
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\textwidth]{/tmp/sn_figs/FigS2.pdf}
+\includegraphics[width=\textwidth]{FigS2.pdf}
 \caption{Multi-kernel 3D GRF Schur-conditioned residual density uncertainty across correlation lengths $L_{\mathrm{corr}} \in [2, 200]$~m for Gaussian ($\nu \to \infty$), Mat\'ern ($\nu = 3/2$), and exponential ($\nu = 1/2$) kernels under single-view (a) and dual-view orthogonal parallax (b) observation.}
 \label{fig:supp_kernels}
 \end{figure}
 
-Table~\ref{tab:supp_surrogate} audits the smooth Schur-calibrated systematic surrogate $\sigma_{\rho,\mathrm{eff}}$ used inside the inner OED loop (Section~4 of the main manuscript) directly against exact $48$-node Gaussian Schur conditioning across $L_{\mathrm{corr}} \in [2, 200]$~m. Near the cavity-scale resonance band ($L_{\mathrm{corr}} = 8$ to $12$~m), the surrogate matches exact Schur residuals within $0.03$ to $0.08$ percentage points for single view and $0.03$ to $0.11$ percentage points for dual view, while conservatively over-predicting by up to $0.30$ percentage points around $25$~m and under-predicting by $-0.38$ percentage points at $2$~m.
+Table~\ref{tab:supp_surrogate} audits the smooth Schur-calibrated systematic surrogate $\sigma_{\rho,\mathrm{eff}}$ used inside the inner OED loop (Section~4 of the main manuscript) directly against exact $48$-node Gaussian Schur conditioning across $L_{\mathrm{corr}} \in [2, 200]$~m at the canonical layout. Near the cavity-scale resonance band ($L_{\mathrm{corr}} = 8$ to $12$~m), the surrogate matches exact Schur residuals within $0.03$ to $0.08$ percentage points for single view and $0.03$ to $0.12$ percentage points for dual view (specifically $+0.115$ percentage points at $12$~m), while conservatively over-predicting by up to $0.30$ percentage points around $25$~m and under-predicting by $-0.38$ percentage points ($-49\%$ relative) at $2$~m. Direct cross-evaluation confirms that even at $L_{\mathrm{corr}} = 2$~m, evaluating the surrogate-optimized pyramid layouts under an exact-matched systematic floor incurs less than $0.8\%$ discovery-time regret ($1.85$ vs.\ $1.87$~days for one station and $0.834$ vs.\ $0.828$~days for two stations).
 
 \begin{table}[t]
 \centering
-\caption{Direct accuracy audit comparing the smooth OED systematic surrogate $\sigma_{\rho,\mathrm{eff}}$ against exact $48$-node Gaussian Schur-conditioned residual density uncertainty across correlation lengths $L_{\mathrm{corr}}$.}
+\caption{Direct accuracy audit comparing the smooth OED systematic surrogate $\sigma_{\rho,\mathrm{eff}}$ against exact $48$-node Gaussian Schur-conditioned residual density uncertainty across correlation lengths $L_{\mathrm{corr}}$ at the canonical pyramid layout.}
 \label{tab:supp_surrogate}
 \footnotesize
 \setlength{\tabcolsep}{3.2pt}
@@ -149,6 +149,26 @@ $12$ & $1.143$ & $1.178$ & $+0.035$ & $0.766$ & $0.880$ & $+0.115$ \\
 $25$ & $0.473$ & $0.777$ & $+0.304$ & $0.312$ & $0.581$ & $+0.269$ \\
 $80$ & $0.203$ & $0.288$ & $+0.085$ & $0.144$ & $0.215$ & $+0.072$ \\
 $200$ & $0.154$ & $0.242$ & $+0.088$ & $0.109$ & $0.181$ & $+0.072$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:supp_multiposition} extends this exact Schur audit across four distinct detector placements spanning interior galleries, exterior pyramid bases, and exterior karst cliff-toe stations (filtering open-sky calibration rays cleanly whenever off-chamber rings exit the rock envelope). Across all four sites, the cavity-scale correlation resonance persists cleanly ($1.24\%$ to $1.37\%$ single-view peak), shifting from $L_{\mathrm{corr}} = 8$~m for closer interior galleries to $L_{\mathrm{corr}} = 12$~m for longer exterior standoffs where fixed angular calibration rings span larger physical offsets. At the $L_{\mathrm{corr}} = 10$~m OED benchmark scale, the surrogate stays within $0.01$ to $0.15$ percentage points for single view and $0.04$ to $0.23$ percentage points for dual view across all four layouts.
+
+\begin{table}[t]
+\centering
+\caption{Multi-position exact Gaussian Schur-conditioned residual density uncertainty compared against the smooth OED surrogate across four detector layouts at $L_{\mathrm{corr}} = 10$~m (OED benchmark scale) and at each layout's resonance peak.}
+\label{tab:supp_multiposition}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Detector Layout & Peak $L_{\mathrm{corr}}$ (m) & Peak 1-V (\%) & 10 m 1-V (\%) & Diff.\ 1-V (pp) & 10 m 2-V (\%) & Diff.\ 2-V (pp) \\
+\midrule
+Pyramid canonical gallery & $8$ & $1.248$ & $1.227$ & $-0.027$ & $0.862$ & $+0.035$ \\
+Pyramid optimized gallery & $8$ & $1.244$ & $1.212$ & $-0.012$ & $0.839$ & $+0.129$ \\
+Pyramid exterior base & $12$ & $1.374$ & $1.347$ & $-0.147$ & $1.010$ & $-0.230$ \\
+Karst exterior cliff toe & $12$ & $1.252$ & $1.245$ & $-0.078$ & $0.919$ & $-0.160$ \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -184,7 +204,7 @@ Equatorial cutoff & $R_c = 16.5$~GV ($>0.5$~GeV cal.) & $+11.13\%$ apparent $\rh
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\textwidth]{/tmp/sn_figs/FigS1.pdf}
+\includegraphics[width=\textwidth]{FigS1.pdf}
 \caption{Equatorial tropical karst systematics modeled on the Batu Caves proxy limestone massif. Panel (a) shows how dry-to-monsoon pore saturation across porosity $\phi \in [0, 15]\%$ adds up to $2{,}394\text{ g\,cm}^{-2}$ along the $159.6$~m oblique rock path, masking an equivalent $1.23$ to $10.63$~m air cave while yielding a $3.5\sigma$ to $5.7\sigma$ $30$-day time-lapse hydrogeological signal above $\phi = 10\%$. Panel (b) evaluates the Feynman-scaling geomagnetic cutoff flux ratio relative to midlatitude ($R_{\mathrm{ref}} = 3.0$~GV), demonstrating strong suppression of low-energy open-sky calibration muons ($-19.5\%$ integrated above $1.0$~GeV at $R_c = 16.5$~GV) versus zero attenuation in the deep-rock transmission band.}
 \label{fig:supp_karst}
 \end{figure}

@@ -135,9 +135,19 @@ class DualViewGRFAnalysis:
                 dirs.append(v / np.linalg.norm(v))
 
         dirs_arr = np.asarray(dirs, dtype=float)
-        origins_arr = np.repeat(origin[None, :], len(dirs_arr), axis=0)
         res = self.target.without_void().opacity_and_grads(origin, dirs_arr, include_void=False)
-        return origins_arr, dirs_arr, res["t_enter_m"], res["t_exit_m"], res["opacity"]
+        op = res["opacity"]
+        # Retain the central chamber ray (index 0) and all off-chamber calibration rays
+        # that intersect rock (> 500 g/cm^2) so exterior placements never produce singular C_oo.
+        keep = [0] + [i for i in range(1, len(op)) if op[i] > 500.0]
+        origins_arr = np.repeat(origin[None, :], len(keep), axis=0)
+        return (
+            origins_arr,
+            dirs_arr[keep],
+            res["t_enter_m"][keep],
+            res["t_exit_m"][keep],
+            op[keep],
+        )
 
     def evaluate_resonance_curve(
         self, L_corr_list: np.ndarray | list[float]

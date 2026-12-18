@@ -76,7 +76,7 @@
 \draw[->, very thick, navy] (s3.east) -- (s4.west);
 
 % Row 2: Optimization Feedback Loop
-\node[optbox] (opt) at (6.0, -1.75) {\textbf{5. Bounded L-BFGS-B Design Optimizer}\\[2pt]{\scriptsize Single-pass reverse-mode (adjoint) $\nabla_{\boldsymbol{\Theta}} J$ ($\mathcal{O}(K N_{\mathrm{pix}} N_{\mathrm{void}})$)}\\{\scriptsize Optimizes positions $(x_k,y_k)$, tilts $(\beta_{x,k},\beta_{y,k})$, and spacing $H_k$}};
+\node[optbox] (opt) at (6.0, -1.75) {\textbf{5. Bounded L-BFGS-B Design Optimizer}\\[2pt]{\scriptsize Single-pass reverse-mode (adjoint) $\nabla_{\boldsymbol{\Theta}} J$ ($\mathcal{O}(K N_{\mathrm{pix}} N_{\mathrm{void}} + K^2)$)}\\{\scriptsize Optimizes positions $(x_k,y_k)$, tilts $(\beta_{x,k},\beta_{y,k})$, and spacing $H_k$}};
 
 \draw[->, very thick, amberline, dashed] (s4.south) |- (opt.east);
 \draw[->, very thick, amberline, dashed] (opt.west) -| (s1.south);
@@ -85,9 +85,9 @@
 \node[font=\scriptsize, text=amberline, align=center] at (0.60, -2.35) {Updated multi-station\\pose vector $\boldsymbol{\Theta}$};
 
 % Bottom Row: Verified Computational & Empirical Benchmarks
-\node[metric] at (1.5, -3.70) {\textbf{\color{navy}Numerical Rigor}\\Flux \& GRF quad.\ $<10^{-13}$\\Analytic vs.\ FD grad.\ $<10^{-5}$};
-\node[metric] at (6.0, -3.70) {\textbf{\color{tealaccent}Optimizer Ablation}\\$2\times$--$15.5\times$ faster vs.\ NM ($K=1$--$4$)\\Dual pyramid $0.91\,$d, karst $10.7\,$d};
-\node[metric] at (10.5, -3.70) {\textbf{\color{amberline}Empirical Plausibility}\\Temperino, Mt.\ Echia, Khufu NFC\\Timescales matched within $2\%$--$18\%$};
+\node[metric] at (1.25, -3.70) {\textbf{\color{navy}Numerical \& PUMAS Rigor}\\Flux/GRF $<10^{-13}$, grad.\ $<10^{-5}$\\PUMAS BMC $\le 1.3\%$ ($100$--$500\,$m.w.e.)};
+\node[metric] at (6.00, -3.70) {\textbf{\color{tealaccent}Optimizer Ablation}\\$2\times$--$15.5\times$ faster vs.\ NM ($K=1$--$4$)\\Dual pyramid $0.91\,$d, karst $10.7\,$d};
+\node[metric] at (10.75, -3.70) {\textbf{\color{amberline}Empirical Plausibility}\\Temperino, Mt.\ Echia, Khufu NFC\\Timescales matched within $2\%$--$18\%$};
 
 \end{tikzpicture}
 \end{document}

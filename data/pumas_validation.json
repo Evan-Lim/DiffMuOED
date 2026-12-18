@@ -1,0 +1,200 @@
+{
+  "mulder_version": "unknown",
+  "zenith_deg": 30.0,
+  "bmc_tracks_per_depth": 192000,
+  "emin_standard_rock": [
+    {
+      "X_gcm2": 5000.0,
+      "depth_mwe": 50.0,
+      "E_min_pumas_GeV": 10.206775626343767,
+      "E_min_diffmuoed_GeV": 10.209784546259218,
+      "rel_diff_pct": 0.02947963221299455
+    },
+    {
+      "X_gcm2": 10000.0,
+      "depth_mwe": 100.0,
+      "E_min_pumas_GeV": 21.53383276349621,
+      "E_min_diffmuoed_GeV": 21.55106593608218,
+      "rel_diff_pct": 0.08002835712173438
+    },
+    {
+      "X_gcm2": 20000.0,
+      "depth_mwe": 200.0,
+      "E_min_pumas_GeV": 45.60841630008032,
+      "E_min_diffmuoed_GeV": 45.64420600431087,
+      "rel_diff_pct": 0.07847171012268245
+    },
+    {
+      "X_gcm2": 31344.0,
+      "depth_mwe": 313.44,
+      "E_min_pumas_GeV": 74.63917032631826,
+      "E_min_diffmuoed_GeV": 74.64466622620607,
+      "rel_diff_pct": 0.00736329177264056
+    },
+    {
+      "X_gcm2": 50000.0,
+      "depth_mwe": 500.0,
+      "E_min_pumas_GeV": 125.95564173316623,
+      "E_min_diffmuoed_GeV": 125.72513121388461,
+      "rel_diff_pct": -0.18300928494330834
+    },
+    {
+      "X_gcm2": 100000.0,
+      "depth_mwe": 1000.0,
+      "E_min_pumas_GeV": 286.1404356298992,
+      "E_min_diffmuoed_GeV": 283.51030065053703,
+      "rel_diff_pct": -0.9191762686641112
+    },
+    {
+      "X_gcm2": 150000.0,
+      "depth_mwe": 1500.0,
+      "E_min_pumas_GeV": 484.40035155405525,
+      "E_min_diffmuoed_GeV": 475.59143313505206,
+      "rel_diff_pct": -1.8185202365651434
+    }
+  ],
+  "emin_caco3": [
+    {
+      "X_gcm2": 5000.0,
+      "depth_mwe": 50.0,
+      "E_min_pumas_GeV": 10.182096320282701,
+      "E_min_diffmuoed_GeV": 10.18195840661832,
+      "rel_diff_pct": -0.0013544722034033387
+    },
+    {
+      "X_gcm2": 10000.0,
+      "depth_mwe": 100.0,
+      "E_min_pumas_GeV": 21.492902474799507,
+      "E_min_diffmuoed_GeV": 21.509852427738924,
+      "rel_diff_pct": 0.0788630244765241
+    },
+    {
+      "X_gcm2": 20000.0,
+      "depth_mwe": 200.0,
+      "E_min_pumas_GeV": 45.59075059514952,
+      "E_min_diffmuoed_GeV": 45.63240575766254,
+      "rel_diff_pct": 0.09136757339864587
+    },
+    {
+      "X_gcm2": 31344.0,
+      "depth_mwe": 313.44,
+      "E_min_pumas_GeV": 74.75585246405187,
+      "E_min_diffmuoed_GeV": 74.77222799036922,
+      "rel_diff_pct": 0.021905343565203312
+    },
+    {
+      "X_gcm2": 50000.0,
+      "depth_mwe": 500.0,
+      "E_min_pumas_GeV": 126.58720832416229,
+      "E_min_diffmuoed_GeV": 126.37176347061444,
+      "rel_diff_pct": -0.17019480593658676
+    },
+    {
+      "X_gcm2": 100000.0,
+      "depth_mwe": 1000.0,
+      "E_min_pumas_GeV": 290.6537812574644,
+      "E_min_diffmuoed_GeV": 287.8714814482013,
+      "rel_diff_pct": -0.9572556727891077
+    },
+    {
+      "X_gcm2": 150000.0,
+      "depth_mwe": 1500.0,
+      "E_min_pumas_GeV": 498.0465272337889,
+      "E_min_diffmuoed_GeV": 488.422927582239,
+      "rel_diff_pct": -1.9322692008315965
+    }
+  ],
+  "flux_caco3_30deg": [
+    {
+      "X_gcm2": 5000.0,
+      "depth_mwe": 50.0,
+      "E_min_pumas_GeV": 10.182096320282701,
+      "E_min_diffmuoed_GeV": 10.18195840661832,
+      "flux_diffmuoed": 7.675335251838517,
+      "flux_pumas_csda": 7.541255306333107,
+      "flux_pumas_bmc": 7.504026428070292,
+      "flux_pumas_bmc_sigma": 0.008662564370831408,
+      "rel_diff_vs_csda_pct": 1.7779526094655642,
+      "rel_diff_vs_bmc_pct": 2.282892063484885,
+      "pumas_straggling_pct": -0.4936695119120362
+    },
+    {
+      "X_gcm2": 10000.0,
+      "depth_mwe": 100.0,
+      "E_min_pumas_GeV": 21.492902474799507,
+      "E_min_diffmuoed_GeV": 21.509852427738924,
+      "flux_diffmuoed": 2.5513027003702624,
+      "flux_pumas_csda": 2.527427428592456,
+      "flux_pumas_bmc": 2.5190903629879458,
+      "flux_pumas_bmc_sigma": 0.0031570358581164133,
+      "rel_diff_vs_csda_pct": 0.9446471739488352,
+      "rel_diff_vs_bmc_pct": 1.278728935476095,
+      "pumas_straggling_pct": -0.32986369896101364
+    },
+    {
+      "X_gcm2": 20000.0,
+      "depth_mwe": 200.0,
+      "E_min_pumas_GeV": 45.59075059514952,
+      "E_min_diffmuoed_GeV": 45.63240575766254,
+      "flux_diffmuoed": 0.6756013107439777,
+      "flux_pumas_csda": 0.6725584518990841,
+      "flux_pumas_bmc": 0.6735229935058167,
+      "flux_pumas_bmc_sigma": 0.0008947483107627292,
+      "rel_diff_vs_csda_pct": 0.4524303926746429,
+      "rel_diff_vs_bmc_pct": 0.308574058822097,
+      "pumas_straggling_pct": 0.14341379608106775
+    },
+    {
+      "X_gcm2": 31344.0,
+      "depth_mwe": 313.44,
+      "E_min_pumas_GeV": 74.75585246405187,
+      "E_min_diffmuoed_GeV": 74.77222799036922,
+      "flux_diffmuoed": 0.2542007201677098,
+      "flux_pumas_csda": 0.25320514225334584,
+      "flux_pumas_bmc": 0.2541986445726661,
+      "flux_pumas_bmc_sigma": 0.00035514264339207326,
+      "rel_diff_vs_csda_pct": 0.3931902430985434,
+      "rel_diff_vs_bmc_pct": 0.0008165248273296508,
+      "pumas_straggling_pct": 0.39237051446854804
+    },
+    {
+      "X_gcm2": 50000.0,
+      "depth_mwe": 500.0,
+      "E_min_pumas_GeV": 126.58720832416229,
+      "E_min_diffmuoed_GeV": 126.37176347061444,
+      "flux_diffmuoed": 0.0830357991093984,
+      "flux_pumas_csda": 0.0824665636820962,
+      "flux_pumas_bmc": 0.08304621630300617,
+      "flux_pumas_bmc_sigma": 0.00012408043028377095,
+      "rel_diff_vs_csda_pct": 0.6902620915509033,
+      "rel_diff_vs_bmc_pct": -0.012543850968187088,
+      "pumas_straggling_pct": 0.7028941125090277
+    },
+    {
+      "X_gcm2": 100000.0,
+      "depth_mwe": 1000.0,
+      "E_min_pumas_GeV": 290.6537812574644,
+      "E_min_diffmuoed_GeV": 287.8714814482013,
+      "flux_diffmuoed": 0.012511391538975063,
+      "flux_pumas_csda": 0.012206503475471357,
+      "flux_pumas_bmc": 0.012492807300003975,
+      "flux_pumas_bmc_sigma": 2.1598175348813688e-05,
+      "rel_diff_vs_csda_pct": 2.4977510072099673,
+      "rel_diff_vs_bmc_pct": 0.14875951037107651,
+      "pumas_straggling_pct": 2.3455023390435867
+    },
+    {
+      "X_gcm2": 150000.0,
+      "depth_mwe": 1500.0,
+      "E_min_pumas_GeV": 498.0465272337889,
+      "E_min_diffmuoed_GeV": 488.422927582239,
+      "flux_diffmuoed": 0.0034686889244971127,
+      "flux_pumas_csda": 0.003301097606119582,
+      "flux_pumas_bmc": 0.0034569137532992926,
+      "flux_pumas_bmc_sigma": 6.854207633352993e-06,
+      "rel_diff_vs_csda_pct": 5.076836203414577,
+      "rel_diff_vs_bmc_pct": 0.34062669878824325,
+      "pumas_straggling_pct": 4.720131476599129
+    }
+  ]
+}
