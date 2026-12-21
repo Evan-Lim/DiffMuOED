@@ -71,6 +71,14 @@ def test_flux_quadrature_matches_scipy_quad():
             assert rel_err < 1.0e-12
 
 
+def test_flux_quadrature_returns_zero_for_empty_energy_intervals():
+    flux = integrated_flux([90.0, 100.0, 110.0], [1.0, 0.8, 0.6], E_max=100.0)
+    assert flux[0] == pytest.approx(integrated_flux(90.0, 1.0, E_max=100.0))
+    assert flux[0] > 0.0
+    np.testing.assert_array_equal(flux[1:], [0.0, 0.0])
+    assert integrated_flux(110.0, 1.0, E_max=100.0) == 0.0
+
+
 def test_exact_solid_angle_quadrature():
     """Verify tangent-plane solid angle Jacobian against 2D spherical cell quadrature."""
     step_rad = np.radians(2.0)
@@ -187,8 +195,8 @@ def test_analytic_oed_gradients_vs_finite_differences():
         assert rel_err < 1.0e-5, f"Gradient mismatch {rel_err}: analytic={g_analytic}, fd={g_fd}"
 
 
-def test_glrt_binning_invariance_and_vitells_gross():
-    """Verify 2D matched-filter GLRT invariance across bin widths and Vitells-Gross LEE."""
+def test_glrt_bin_width_sensitivity_and_vitells_gross():
+    """Check numerical stability across the tested bin widths and Vitells-Gross LEE."""
     tm = TransportModel(spec=LEGACY_SPEC)
     pyr = PyramidTarget()
     pyr0 = pyr.without_void()
