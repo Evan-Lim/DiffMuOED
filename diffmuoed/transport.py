@@ -221,6 +221,7 @@ def integrated_flux(
     """Exact integral of Guan-Gaisser flux from E_min to E_max via 96-node
     log-transformed Gauss-Legendre quadrature.
 
+    Returns zero when no energy in the integration interval meets the cutoff.
     Unlike shared grid masking, every ray integrates its own interval
     [ln E_min, ln E_max] smoothly, making scalar and array calls identical
     to <1e-7 relative precision against scipy.integrate.quad.
@@ -231,8 +232,9 @@ def integrated_flux(
     E_lo, ct = np.broadcast_arrays(E_lo, ct)
     shape = E_lo.shape
 
-    ln_lo = np.log(E_lo.ravel())[:, None]
     ln_hi = np.log(float(E_max))
+    # Empty intervals have zero width, including within a broadcast array.
+    ln_lo = np.log(np.minimum(E_lo, E_max).ravel())[:, None]
     half = 0.5 * (ln_hi - ln_lo)
     mid = 0.5 * (ln_hi + ln_lo)
     u = mid + half * _GL_NODES[None, :]

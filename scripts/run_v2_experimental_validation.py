@@ -18,6 +18,7 @@ Runs:
 
 from __future__ import annotations
 
+import argparse
 import json
 import math
 import time
@@ -508,7 +509,7 @@ def _independent_poisson_blind_eval(
 
 
 def run_blind_poisson_and_robustness_suite(
-    tunnel, tun_regular, tun_aimed, tun_oed_fixH, tm: TransportModel
+    tun_regular, tun_aimed, tun_oed_fixH, tm: TransportModel
 ) -> dict:
     """Experiment C: Independent blind Poisson evaluation (C1 live time, C2 off-prior, C3 wrong geology & multi-void)."""
     rng = np.random.default_rng(20261221)
@@ -520,46 +521,74 @@ def run_blind_poisson_and_robustness_suite(
         "diffmuoed_fixedH": tun_oed_fixH,
     }
 
-    # Calibrate empirical 2-station false-alarm threshold on 300 null trials at 14 days
-    # so all 3 layouts are compared at the exact same operating point (Z_comb >= 5.5 -> <1% FAR).
+    # Use one score threshold across layouts and measure its false-alarm rate
+    # separately on 200 null trials per layout at 14 days.
     z_thr = 5.5
+    radius_m = 6.5
+    loc_tol_deg = 10.0
 
-    # C1: Detection probability vs live time on unseen off-center cavity (6, 15, 53, R=8 m)
-    c1_void = (6.0, 15.0, 53.0, 8.0)
-    t_c1_truth = make_tunnel_survey_target(void_centre=c1_void[:3], void_radius=c1_void[3], has_void=True, smooth_eps=0.0)
-    live_days_list = [2.0, 4.0, 7.0, 10.0, 14.0, 21.0]
-    c1_results = {"live_days": live_days_list, "z_threshold": z_thr, "layouts": {}, "null_far_14d": {}}
-    for lname, sts in layouts.items():
-        null_ev = _independent_poisson_blind_eval(
-            tunnel_clean_null, tunnel_clean_null, sts, tm, live_days=14.0, rng=rng, n_trials=200,
-            z_threshold=z_thr, true_void_centre=None,
+    c1_centre = np.array([6.0, 15.0, 53.0])
+    t_c1_truth = make_tunnel_survey_target(
+        void_centre=tuple(c1_centre), void_radius=radius_m, has_void=True, smooth_eps=0.0,
+    )
+    live_days_list = [0.5, 1.0, 2.0, 3.0, 5.0, 7.0, 10.0, 14.0]
+    c1_trials = 150
+    null_trials = 200
+    c1_results = {
+        "live_days": live_days_list,
+        "void_radius_m": radius_m,
+        "z_threshold": z_thr,
+        "n_trials": c1_trials,
+        "layouts": {},
+        "null_far_14d": {},
+        "n_null_trials_per_layout": null_trials,
+        "void_centre_m": c1_centre.tolist(),
+        "loc_tol_deg": loc_tol_deg,
+        "seed": 20261221,
+    }
+    for name, stations in layouts.items():
+        null_eval = _independent_poisson_blind_eval(
+            tunnel_clean_null, tunnel_clean_null, stations, tm, live_days=14.0,
+            rng=rng, n_trials=null_trials, z_threshold=z_thr,
         )
-        c1_results["null_far_14d"][lname] = null_ev["spurious_rate"]
-        rates = []
-        for ld in live_days_list:
-            ev = _independent_poisson_blind_eval(
-                t_c1_truth, tunnel_clean_null, sts, tm, live_days=ld, rng=rng, n_trials=120,
-                z_threshold=z_thr, true_void_centre=np.array(c1_void[:3]),
-            )
-            rates.append(ev["target_recovery_rate"])
-        c1_results["layouts"][lname] = rates
-    print("[C1] Detection prob vs live time (14 d):", {k: round(v[4], 3) for k, v in c1_results["layouts"].items()}, "null FAR:", c1_results["null_far_14d"])
+        c1_results["null_far_14d"][name] = null_eval["spurious_rate"]
+        c1_results["layouts"][name] = [
+            _independent_poisson_blind_eval(
+                t_c1_truth, tunnel_clean_null, stations, tm, live_days=days, rng=rng,
+                n_trials=c1_trials, z_threshold=z_thr, true_void_centre=c1_centre,
+                loc_tol_deg=loc_tol_deg,
+            )["target_recovery_rate"]
+            for days in live_days_list
+        ]
+    print("[C1] 3-day recovery:", {
+        name: rates[live_days_list.index(3.0)] for name, rates in c1_results["layouts"].items()
+    }, "14-day null false-alarm rates:", c1_results["null_far_14d"])
 
-    # C2: Off-prior robustness at common live time = 10 days (offsets 0..36 m along tunnel axis x)
     offsets = [0.0, 8.0, 16.0, 24.0, 32.0, 40.0]
-    c2_results = {"offsets_m": offsets, "live_days": 10.0, "layouts": {}}
-    for lname, sts in layouts.items():
-        rec_rates = []
-        for off in offsets:
-            vc = (off, 12.0, 52.0)
-            t_off = make_tunnel_survey_target(void_centre=vc, void_radius=8.0, has_void=True, smooth_eps=0.0)
-            ev = _independent_poisson_blind_eval(
-                t_off, tunnel_clean_null, sts, tm, live_days=10.0, rng=rng, n_trials=80,
-                z_threshold=z_thr, true_void_centre=np.array(vc),
+    c2_days, c2_trials = 5.0, 100
+    c2_results = {
+        "offsets_m": offsets,
+        "live_days": c2_days,
+        "void_radius_m": radius_m,
+        "n_trials": c2_trials,
+        "layouts": {},
+        "loc_tol_deg": loc_tol_deg,
+    }
+    for name, stations in layouts.items():
+        rates = []
+        for offset in offsets:
+            centre = (offset, 12.0, 52.0)
+            target = make_tunnel_survey_target(
+                void_centre=centre, void_radius=radius_m, has_void=True, smooth_eps=0.0,
             )
-            rec_rates.append(ev["target_recovery_rate"])
-        c2_results["layouts"][lname] = rec_rates
-    print("[C2] Off-prior recovery @ 10 d:", {k: [round(x, 2) for x in v] for k, v in c2_results["layouts"].items()})
+            result = _independent_poisson_blind_eval(
+                target, tunnel_clean_null, stations, tm, live_days=c2_days, rng=rng,
+                n_trials=c2_trials, z_threshold=z_thr, true_void_centre=np.array(centre),
+                loc_tol_deg=loc_tol_deg,
+            )
+            rates.append(result["target_recovery_rate"])
+        c2_results["layouts"][name] = rates
+    print("[C2] Off-prior recovery at 5 days:", c2_results["layouts"])
 
     # C3: Wrong geology (unmodeled sloping 20 m weathered layer at 2.0 g/cm^3) & multi-void stress test (14 d)
     # Build reproducible hidden multi-void sets (2, 6, 12 extra non-overlapping/overlapping cavities)
@@ -633,9 +662,43 @@ def run_prior_size_scaling(tunnel, tun_aimed, tm: TransportModel) -> list[dict]:
     return rows
 
 
+def rerun_blind_suite(archive_path: Path, tm: TransportModel) -> None:
+    """Recompute experiment C with the station poses recorded in experiment A."""
+    payload = json.loads(archive_path.read_text(encoding="utf-8"))
+    layouts = payload["hardware_ablation"]["tunnel_2st"]
+
+    def stations(key: str) -> list[StationParam]:
+        return [
+            StationParam(
+                x_m=pose["x_m"], y_m=pose["y_m"], z_m=pose["z_m"],
+                beta_x_rad=math.radians(pose["beta_x_deg"]),
+                beta_y_rad=math.radians(pose["beta_y_deg"]),
+                plane_sep_m=pose["H_m"],
+            )
+            for pose in layouts[key]["stations"]
+        ]
+
+    payload["blind_poisson_suite"] = run_blind_poisson_and_robustness_suite(
+        stations("regular_vertical"), stations("aimed_reference"),
+        stations("fixed_H_pos_tilt"), tm,
+    )
+    archive_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    print(f"Updated experiment C in {archive_path}")
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--blind-only", action="store_true",
+        help="Rerun experiment C using the tunnel station poses in the saved archive.",
+    )
+    args = parser.parse_args()
     root = Path(__file__).resolve().parent.parent
     tm = TransportModel(spec=CACO3_SPEC)
+    out_json = root / "data" / "v2_experimental_validation.json"
+    if args.blind_only:
+        rerun_blind_suite(out_json, tm)
+        return
 
     t_start = time.perf_counter()
     exp_a = run_four_row_hardware_ablation(tm)
@@ -643,7 +706,7 @@ def main():
     karst, karst_voids, karst_aimed, karst_fixH, karst_joint, opt_k_1 = exp_a["_karst_objects"]
 
     exp_b = run_ingredient_removal_ablation(tunnel, tun_voids, tun_aimed, opt_tun_1, tm)
-    exp_c = run_blind_poisson_and_robustness_suite(tunnel, tun_regular, tun_aimed, tun_fixH, tm)
+    exp_c = run_blind_poisson_and_robustness_suite(tun_regular, tun_aimed, tun_fixH, tm)
     exp_d = run_prior_size_scaling(tunnel, tun_aimed, tm)
     field_bench = evaluate_field_benchmarks()
 
@@ -687,7 +750,6 @@ def main():
         },
         "total_runtime_s": float(time.perf_counter() - t_start),
     }
-    out_json = root / "data" / "v2_experimental_validation.json"
     out_json.write_text(json.dumps(payload, indent=2) + "\n")
     print(f"Saved complete v2.0 validation archive to {out_json} in {payload['total_runtime_s']:.1f} s")
 

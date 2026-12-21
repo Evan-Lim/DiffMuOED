@@ -1,5 +1,5 @@
 """Statistical discovery theory: exact Poisson profile-likelihood ratios,
-asymptotic systematic ceilings, binning-invariant 2D spatial matched-filter GLRT,
+asymptotic systematic ceilings, the 2D spatial matched-filter GLRT,
 and 2D Vitells-Gross Euler-characteristic look-elsewhere correction.
 """
 
@@ -112,7 +112,7 @@ def glrt_2d_significance(
     mu_rock: np.ndarray,
     cov_b: np.ndarray | None = None,
 ) -> float:
-    """Binning-invariant 2D Spatial Matched-Filter Poisson GLRT significance.
+    """2D spatial matched-filter Poisson GLRT significance for the supplied bins.
 
     Without systematic background covariance (cov_b is None), evaluates the exact
     summed Poisson Asimov GLRT q0 = sum_i 2[(s_i+b_i)ln(1+s_i/b_i) - s_i].

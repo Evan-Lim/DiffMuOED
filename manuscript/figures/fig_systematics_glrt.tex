@@ -55,7 +55,7 @@
     grid=both,
     grid style={dashed, gray!30},
     legend style={font=\scriptsize, at={(0.97,0.97)}, anchor=north east, draw=gray!50, fill=white, fill opacity=0.9},
-    title={(b) Resolution invariance of 2D matched GLRT},
+    title={(b) Effect of angular bin width},
     title style={font=\small}
 ]
 \addplot[thick, red!75!black, mark=o, mark size=2pt] table[x=step_deg, y=T5_pix] {data/binning_glrt.dat};
@@ -66,6 +66,6 @@
 \end{axis}
 \end{tikzpicture}
 \end{minipage}
-\caption{Statistical discovery limits and spatial likelihood invariance for the tilted realistic hodoscope. Panel (a) shows single-pixel Asimov profile-likelihood significance curves versus exposure time under rock-density uncertainties $\delta_\rho \in \{0, 1, 2, 4\}\%$. At $\delta_\rho = 4\%$ the significance saturates at $Z_{\max} = 4.53\sigma$, leaving a $5\sigma$ detection mathematically unreachable. Panel (b) demonstrates that single-pixel $5\sigma$ exposure drops artificially by two orders of magnitude with coarser binning, whereas the 2D matched-filter GLRT holds steady at $1.28$--$1.33$~days across all bin sizes from $0.5^\circ$ to $5.0^\circ$.}
+\caption{Statistical discovery limits and sensitivity to angular binning for the tilted realistic hodoscope. Panel (a) shows single-pixel Asimov profile-likelihood significance curves versus exposure time under rock-density uncertainties $\delta_\rho \in \{0, 1, 2, 4\}\%$. At $\delta_\rho = 4\%$ the significance saturates at $Z_{\max} = 4.53\sigma$, leaving a $5\sigma$ detection mathematically unreachable. Panel (b) demonstrates that single-pixel $5\sigma$ exposure drops artificially by two orders of magnitude with coarser binning, whereas the 2D matched-filter GLRT holds steady at $1.28$--$1.33$~days across all bin sizes from $0.5^\circ$ to $5.0^\circ$.}
 \label{fig:systematics_glrt}
 \end{figure}

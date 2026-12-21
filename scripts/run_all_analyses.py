@@ -73,7 +73,7 @@ def _write_dat(path: Path, header: list[str], rows: list[list[float | str]]) -> 
 
 def compute_realism_ladder(dat_dir: Path) -> dict:
     """Quantify the cumulative realism progression from naive legacy model to
-    realistic tilted hodoscope and binning-invariant 2D matched-filter GLRT.
+    realistic tilted hodoscope and the 2D matched-filter GLRT.
     """
     pyr = PyramidTarget()
     pyr0 = pyr.without_void()
@@ -151,7 +151,7 @@ def compute_realism_ladder(dat_dir: Path) -> dict:
     rv_6 = (fv_3 + 0.15 * f0_3) * A_t_30 * omega_ex_30 * DAY_SECONDS
     t5_step6 = exposure_for_significance(rv_6, r0_6, eps_b=0.0, target_z=5.0)
 
-    # Step 7: Binning-invariant 2D Spatial Matched-Filter GLRT (same tilted realistic hodoscope, stat-only vs 1% GRF sys)
+    # Step 7: 2D Spatial Matched-Filter GLRT (same tilted realistic hodoscope, stat-only vs 1% GRF sys)
     f0_map = tm_ca.transmitted_flux(op_0, ct)
     fv_map = tm_ca.transmitted_flux(op_v, ct)
     r0_map = f0_map * 1.15 * A_eff_t * omega_ex_map * DAY_SECONDS
@@ -328,7 +328,7 @@ def compute_transport_and_mcs(dat_dir: Path) -> dict:
 
 
 def compute_systematics_and_glrt(dat_dir: Path) -> dict:
-    """Compute asymptotic systematic ceilings and binning-invariant 2D GLRT."""
+    """Compute asymptotic systematic ceilings and the 2D GLRT."""
     pyr = PyramidTarget()
     pyr0 = pyr.without_void()
     det = np.array([0.0, -40.0, 3.0])
@@ -375,7 +375,7 @@ def compute_systematics_and_glrt(dat_dir: Path) -> dict:
         rows_sys,
     )
 
-    # Binning invariance across 0.5 to 5.0 deg (realistic tilted CaCO3 hodoscope + exact Omega)
+    # Bin-width sensitivity across 0.5 to 5.0 deg (realistic tilted CaCO3 hodoscope + exact Omega)
     bins = [0.5, 1.0, 2.0, 4.0, 5.0]
     tilt_y = np.arctan2(40.0, 67.0)
     hodo_tilt = Hodoscope(area_m2=0.25, plane_sep_m=0.50, efficiency=0.90, background_frac=0.15, beta_y_rad=tilt_y)
@@ -810,7 +810,7 @@ def main() -> None:
     print("[2/6] Computing depth-dependent stopping power, straggling MC, and MCS...")
     transport_mcs = compute_transport_and_mcs(dat_dir)
 
-    print("[3/6] Computing systematic ceilings and binning-invariant 2D GLRT...")
+    print("[3/6] Computing systematic ceilings and the 2D GLRT...")
     sys_glrt = compute_systematics_and_glrt(dat_dir)
 
     print("[4/6] Computing 3D GRF resonance, Tarantola gravimetry, and Vitells-Gross LEE...")

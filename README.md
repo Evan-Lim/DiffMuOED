@@ -18,6 +18,10 @@ PYTHONPATH=. python examples/tunnel_survey_tutorial.py
 
 The tutorial (`examples/tunnel_survey_tutorial.py`) exports a sample elevation CSV (`examples/tunnel_terrain_sample.csv`) with explicit metre units and a shared tunnel-floor datum (`z = 0`), constrains two existing `0.50 m x 0.50 m` hodoscopes (`H = 0.50 m` fixed) inside accessible tunnel bays, verifies 8-corner physical clearance, prints recommended coordinates, tilt angles in degrees, and 14-day expected target track counts, and writes a field-ready site plan and cross-section plot (`examples/tunnel_survey_plan.png`).
 
+## Reproduce the blind Poisson benchmark
+
+Run `python -m scripts.run_v2_experimental_validation --blind-only` to update experiment C in the JSON archive using the saved tunnel station poses. Run `python -m scripts.generate_v2_figures` to regenerate the figures, including Figure 8.
+
 ## Repository Layout
 
 - `diffmuoed/` — Installable Python package:
@@ -33,7 +37,7 @@ The tutorial (`examples/tunnel_survey_tutorial.py`) exports a sample elevation C
   - `scripts/run_computational_benchmarks.py` — Quadrature convergence, multi-kernel GRF, $K = 1\text{--}5$ adjoint scaling, and optimizer ablations.
   - `scripts/validate_pumas.py` — External muon-transport cross-validation against PUMAS (CSDA & 192,000-track stochastic BMC via `mulder`).
   - `scripts/run_v2_experimental_validation.py` — 4-row fixed-$H$ vs. joint hardware ablations on a common $1^\circ$ grid, ingredient-removal ablation, independent blind Poisson Monte Carlo evaluation (live-time curves, off-prior robustness, unmodeled sloping weathered layer, simultaneous multi-voids), and $N_{\mathrm{void}}$ scaling.
-- `tests/test_diffmuoed.py` — Automated 15-test `pytest` verification suite.
+- `tests/test_diffmuoed.py` — Automated 16-test `pytest` verification suite.
 - `data/` — Computed JSON benchmark archives and 2D angular count maps.
 - `submission/` — Complete Springer Nature `sn-jnl` manuscript package (`manuscript.pdf`, `manuscript.tex`, `manuscript_source_bundle.zip`, `ESM_1.pdf`, `Graphical_Abstract.pdf`, `Highlights.txt`, `Submission_Checklist.md`).
 - `extras/` — Supplementary LaTeX sources and non-submission archive materials.
