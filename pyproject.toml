@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "diffmuoed"
-version = "1.0.0"
+version = "2.0.0"
 description = "Differentiable systematics-aware optimal experimental design and discovery theory for cosmic-ray transmission muography"
 readme = "README.md"
 license = {text = "MIT"}

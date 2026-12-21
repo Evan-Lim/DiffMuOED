@@ -65,6 +65,106 @@ def convolve_psf_2d(counts: np.ndarray, sigma_pixels: float) -> np.ndarray:
     return gaussian_filter(np.asarray(counts, dtype=float), sigma=float(sigma_pixels), mode="nearest")
 
 
+def hit_angular_resolution_rad(
+    cos_rel: float | np.ndarray,
+    plane_sep_m: float,
+    hit_sigma_m: float = 0.002,
+) -> float | np.ndarray:
+    """Two-plane hit-position angular resolution sigma_alpha = sqrt(2) * sigma_x / H * cos^2(alpha).
+
+    Follows standard two-plane slope propagation dm = sqrt(2)*sigma_x/H and
+    d(alpha) = cos^2(alpha)*dm (Giammanco et al., 2025; Lesparre et al., 2010).
+    """
+    c2 = np.asarray(cos_rel, dtype=float) ** 2
+    res = (np.sqrt(2.0) * float(hit_sigma_m) / max(float(plane_sep_m), 1.0e-3)) * c2
+    return float(res.reshape(())) if np.ndim(cos_rel) == 0 else res
+
+
+def _gaussian_kernel_1d_and_grad(sigma_pix: float, half_width: int = 4) -> tuple[np.ndarray, np.ndarray]:
+    """Normalized 1D discrete Gaussian kernel k_m(sigma) and exact dk_m/d(sigma)."""
+    s = max(float(sigma_pix), 1.0e-3)
+    m = np.arange(-half_width, half_width + 1, dtype=float)
+    m2 = m ** 2
+    w = np.exp(-0.5 * m2 / (s ** 2))
+    w_sum = float(np.sum(w))
+    k = w / w_sum
+    mean_m2 = float(np.sum(m2 * k))
+    dk_ds = ((m2 - mean_m2) / (s ** 3)) * k
+    return k, dk_ds
+
+
+def _conv1d_axis(arr: np.ndarray, k: np.ndarray, axis: int) -> np.ndarray:
+    """Zero-padded 1D correlation/convolution with symmetric kernel k along axis."""
+    pad = len(k) // 2
+    if pad == 0:
+        return arr * k[0]
+    pad_width = [(0, 0)] * arr.ndim
+    pad_width[axis] = (pad, pad)
+    padded = np.pad(arr, pad_width, mode="edge")
+    out = np.zeros_like(arr, dtype=float)
+    n = arr.shape[axis]
+    for j, w in enumerate(k):
+        sl = [slice(None)] * arr.ndim
+        sl[axis] = slice(j, j + n)
+        out += w * padded[tuple(sl)]
+    return out
+
+
+def _conv1d_axis_adjoint(adj_out: np.ndarray, k: np.ndarray, axis: int) -> np.ndarray:
+    """Exact reverse-mode transpose of _conv1d_axis (edge-padded symmetric 1D blur)."""
+    pad = len(k) // 2
+    if pad == 0:
+        return adj_out * k[0]
+    n = adj_out.shape[axis]
+    padded_shape = list(adj_out.shape)
+    padded_shape[axis] = n + 2 * pad
+    adj_padded = np.zeros(padded_shape, dtype=float)
+    for j, w in enumerate(k):
+        sl = [slice(None)] * adj_out.ndim
+        sl[axis] = slice(j, j + n)
+        adj_padded[tuple(sl)] += w * adj_out
+    # Fold edge padding back onto boundary indices 0 and n-1
+    sl_core = [slice(None)] * adj_out.ndim
+    sl_core[axis] = slice(pad, pad + n)
+    adj_in = adj_padded[tuple(sl_core)].copy()
+    sl_lo = [slice(None)] * adj_out.ndim
+    sl_lo[axis] = slice(0, pad)
+    sl_0 = [slice(None)] * adj_out.ndim
+    sl_0[axis] = 0
+    adj_in[tuple(sl_0)] += np.sum(adj_padded[tuple(sl_lo)], axis=axis)
+    sl_hi = [slice(None)] * adj_out.ndim
+    sl_hi[axis] = slice(pad + n, n + 2 * pad)
+    sl_end = [slice(None)] * adj_out.ndim
+    sl_end[axis] = n - 1
+    adj_in[tuple(sl_end)] += np.sum(adj_padded[tuple(sl_hi)], axis=axis)
+    return adj_in
+
+
+def differentiable_psf_blur_2d(
+    img: np.ndarray,
+    sigma_pix: float,
+    half_width: int = 4,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Apply separable 2D Gaussian PSF blur and return (blurred, d_blurred / d_sigma_pix)."""
+    k, dk = _gaussian_kernel_1d_and_grad(sigma_pix, half_width=half_width)
+    tmp = _conv1d_axis(img, k, axis=1)
+    blurred = _conv1d_axis(tmp, k, axis=0)
+    dtmp = _conv1d_axis(img, dk, axis=1)
+    dblurred = _conv1d_axis(dtmp, k, axis=0) + _conv1d_axis(tmp, dk, axis=0)
+    return blurred, dblurred
+
+
+def adjoint_psf_blur_2d(
+    adj_blurred: np.ndarray,
+    sigma_pix: float,
+    half_width: int = 4,
+) -> np.ndarray:
+    """Exact reverse-mode transpose of differentiable_psf_blur_2d wrt input image."""
+    k, _ = _gaussian_kernel_1d_and_grad(sigma_pix, half_width=half_width)
+    adj_tmp = _conv1d_axis_adjoint(adj_blurred, k, axis=0)
+    return _conv1d_axis_adjoint(adj_tmp, k, axis=1)
+
+
 @dataclass
 class Hodoscope:
     """Two-plane rectangular tracking hodoscope with pose tilt, coincidence

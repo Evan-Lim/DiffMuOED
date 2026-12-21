@@ -18,12 +18,20 @@ from .transport import (
     radiative_straggling_ratio,
     saturated_limestone_spec,
 )
-from .geometry import KarstMassifTarget, PyramidTarget, make_batu_caves_proxy_target
+from .geometry import (
+    KarstMassifTarget,
+    PyramidTarget,
+    detector_frame_corners,
+    make_batu_caves_proxy_target,
+    make_tunnel_survey_target,
+    union_void_chord_length,
+)
 from .detector import (
     Hodoscope,
     convolve_psf_2d,
     exact_pixel_solid_angle,
     grid_solid_angle_map,
+    hit_angular_resolution_rad,
     small_angle_solid_angle,
 )
 from .inference import (

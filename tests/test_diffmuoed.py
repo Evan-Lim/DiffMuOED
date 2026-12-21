@@ -296,3 +296,99 @@ def test_exterior_dual_view_grf_filters_open_sky_rays():
     assert np.all(np.isfinite(res["single_view_pct"]))
     assert np.all(np.isfinite(res["dual_view_pct"]))
     assert np.all(res["dual_view_pct"] < res["single_view_pct"])
+
+
+def test_surface_mounted_and_h_resolution_gradients():
+    """Verify exact adjoint gradients (< 1e-6) with surface_mounted=True and H-dependent PSF."""
+    from diffmuoed.geometry import make_batu_caves_proxy_target
+
+    tm = TransportModel(spec=CACO3_SPEC)
+    karst = make_batu_caves_proxy_target(smooth_eps=0.5)
+    opt = DiffMuOEDOptimizer(
+        target=karst,
+        transport=tm,
+        prior_voids=[(0.0, -14.0, 56.0, 8.0)],
+        field_deg=68.0,
+        step_deg=6.0,
+        surface_mounted=True,
+        mount_height_m=1.5,
+        use_h_resolution=True,
+        hit_sigma_m=0.004,
+        smooth_eps=0.5,
+    )
+    x0 = np.array([
+        4.0, -116.0, np.radians(-2.0), np.radians(54.0), 0.46,
+        -122.0, -10.0, np.radians(56.0), np.radians(-3.0), 0.52,
+    ])
+    _, g_an = opt.objective_and_grad(x0, 2)
+    eps = 1.0e-5
+    g_fd = np.zeros_like(x0)
+    for j in range(len(x0)):
+        xp = x0.copy(); xp[j] += eps
+        xm = x0.copy(); xm[j] -= eps
+        fp, _ = opt.objective_and_grad(xp, 2)
+        fm, _ = opt.objective_and_grad(xm, 2)
+        g_fd[j] = (fp - fm) / (2.0 * eps)
+    rel_err = np.linalg.norm(g_an - g_fd) / max(np.linalg.norm(g_fd), 1.0e-12)
+    assert rel_err < 1.0e-6, f"Surface-mounted + H-res gradient mismatch: {rel_err}"
+
+
+def test_station_clearance_catches_buried_and_accepts_clear():
+    """Verify 8-corner clearance check rejects buried sites and accepts clear pads & tunnels."""
+    from diffmuoed.geometry import make_batu_caves_proxy_target, make_tunnel_survey_target
+
+    karst = make_batu_caves_proxy_target()
+    # Buried inside rock under cliff
+    buried = karst.check_station_clearance(np.array([0.0, -40.0, 3.0]), 0.0, 0.5, 0.50, 0.50)
+    assert not buried["is_clear"]
+    # Above ground on valley pad
+    h_pad = karst.surface_height(0.0, -118.0)
+    clear_pad = karst.check_station_clearance(np.array([0.0, -118.0, h_pad + 1.5]), 0.0, 0.9, 0.50, 0.50)
+    assert clear_pad["is_clear"]
+
+    # Inside explicit access tunnel
+    tunnel = make_tunnel_survey_target()
+    in_tun = tunnel.check_station_clearance(np.array([-20.0, 0.0, 1.5]), 0.3, 0.2, 0.50, 0.50)
+    assert in_tun["is_clear"] and in_tun["in_tunnel"]
+
+
+def test_multivoid_interval_union_never_double_subtracts():
+    """Verify overlapping cavities never double-subtract rock opacity along a ray."""
+    from diffmuoed.geometry import make_tunnel_survey_target
+
+    # Two identical overlapping spheres at the same centre must give exact same opacity as one sphere
+    t_one = make_tunnel_survey_target(void_centre=(0.0, 0.0, 50.0), void_radius=10.0, has_void=True, smooth_eps=0.0)
+    t_dup = make_tunnel_survey_target(
+        void_centre=(0.0, 0.0, 50.0),
+        void_radius=10.0,
+        has_void=True,
+        extra_voids=[(0.0, 0.0, 50.0, 10.0), (0.0, 0.0, 52.0, 6.0)],
+        smooth_eps=0.0,
+    )
+    orig = np.array([0.0, 0.0, 1.5])
+    dirs = np.array([[0.0, 0.0, 1.0], [0.05, 0.0, 0.9987492]])
+    op_one = t_one.opacity(orig, dirs, include_void=True)
+    op_dup = t_dup.opacity(orig, dirs, include_void=True)
+    assert np.allclose(op_one, op_dup, rtol=1.0e-12, atol=1.0e-12)
+
+
+def test_fixed_plane_sep_preserves_hardware_H():
+    """Verify fixed_plane_sep mode zeroes dJ/dH and keeps H strictly unchanged during OED."""
+    from diffmuoed.geometry import make_tunnel_survey_target
+    from diffmuoed.oed import StationParam
+
+    tm = TransportModel(spec=CACO3_SPEC)
+    tunnel = make_tunnel_survey_target(smooth_eps=0.35)
+    opt = DiffMuOEDOptimizer(
+        tunnel, tm, prior_voids=[(0.0, 12.0, 52.0, 8.0)], field_deg=56.0, step_deg=4.0,
+        station_z_m=1.5, fixed_plane_sep=0.50, use_h_resolution=True,
+    )
+    x0 = np.array([-20.0, 0.0, 0.3, 0.2, 0.50])
+    _, g = opt.objective_and_grad(x0, 1)
+    assert g[4] == 0.0
+    res = opt.optimize(
+        [StationParam(-20.0, 0.0, 1.5, 0.3, 0.2, 0.50)],
+        [((-55.0, -5.0), (-1.2, 1.2), (-0.8, 0.8), (-0.8, 0.8), (0.30, 0.80))],
+        maxiter=15,
+    )
+    assert abs(res.stations[0].plane_sep_m - 0.50) < 1.0e-12
