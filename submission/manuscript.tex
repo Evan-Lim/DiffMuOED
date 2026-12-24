@@ -22,13 +22,13 @@
 
 \author[2]{\fnm{Junyi} \sur{Chai}}\email{junyi.chai0725@gmail.com}
 
-\author[3]{\fnm{Samantha Chan} \sur{Teng Wei}}
+\author[3]{\fnm{Samantha Chan} \sur{Teng Wei}}\email{chantengweigmail.com}
 
 \affil*[1]{\orgname{University of Malaya}, \orgaddress{\city{Kuala Lumpur}, \country{Malaysia} (ORCID 0009-0002-2011-8076)}}
 
 \affil[2]{\orgname{Garden International School}, \orgaddress{\city{Kuala Lumpur}, \country{Malaysia} (ORCID 0009-0009-5527-6403)}}
 
-\affil[3]{\orgname{Sunway College}, \orgaddress{\city{Kuala Lumpur}, \country{Malaysia} (ORCID 0000-0000-0000-0002)}}
+\affil[3]{\orgname{Sunway College}, \orgaddress{\city{Kuala Lumpur}, \country{Malaysia} (ORCID 0009-0002-3069-0770)}}
 
 \abstract{Planning cosmic-ray transmission muography surveys requires optimizing accessible detector positions, orientations, and instrument spacing under composition-dependent muon energy loss, Poisson counting noise, and spatially correlated rock heterogeneity. Existing open-source tools emphasize forward simulation or manual layout sweeps, while differentiable optimization has focused on scattering tomography. We present \texttt{DiffMuOED}, an open-source differentiable experimental-design framework for subsurface transmission muography under three-dimensional Gaussian random field density noise and global random-field trial penalties. Analytic chords, implicit-function bicubic terrain derivatives with terrain-following surface mounts, explicit tunnel air subtraction, calcium carbonate stopping-power splines validated against PUMAS, softplus-smoothed two-plane acceptance, and differentiable spacing-dependent angular resolution enable single-pass reverse-mode (adjoint) evaluation of all station gradients simultaneously. Numerical verification confirms spectral Gauss--Legendre convergence to machine precision, analytic gradient accuracy, and linear adjoint speedups with station count. Hardware ablations scored on a common fine angular grid separate fixed-hardware pose gains in constrained tunnels from spacing-versus-resolution trade-offs on distant exterior pads, while independent blind Poisson trials quantify off-prior robustness and false alarms from unmodeled weathered overburden. Comparisons with three published campaigns provide an empirical plausibility check for pre-deployment planning.}
 
